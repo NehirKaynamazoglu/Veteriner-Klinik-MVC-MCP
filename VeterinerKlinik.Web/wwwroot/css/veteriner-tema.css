@@ -1,0 +1,132 @@
+:root {
+  --vk-primary: #287c72;
+  --vk-primary-dark: #1d625a;
+  --vk-accent: #e7a85b;
+  --vk-page: #f5f8f7;
+  --vk-surface: #ffffff;
+  --vk-text: #263b38;
+  --vk-muted: #6b7d79;
+  --vk-border: #dce7e4;
+  --vk-success-bg: #e4f4eb;
+  --vk-success-text: #286b45;
+  --vk-warning-bg: #fff3d8;
+  --vk-warning-text: #8a6413;
+  --vk-danger-bg: #fbe8e7;
+  --vk-danger-text: #9c3d39;
+  --vk-info-bg: #e5f1f8;
+  --vk-info-text: #356985;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--vk-text);
+  background-color: var(--vk-page);
+}
+
+.navbar {
+  box-shadow: 0 2px 12px rgb(38 59 56 / 5%);
+}
+
+.navbar-brand,
+.nav-link {
+  color: var(--vk-primary-dark);
+}
+
+.nav-link:hover,
+.nav-link:focus {
+  color: var(--vk-primary);
+}
+
+.card {
+  border: 1px solid var(--vk-border);
+  border-radius: 0.875rem;
+  background-color: var(--vk-surface);
+  box-shadow: 0 0.25rem 1rem rgb(38 59 56 / 5%);
+}
+
+.card-header {
+  border-bottom-color: var(--vk-border);
+  background-color: transparent;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--vk-primary);
+  --bs-btn-border-color: var(--vk-primary);
+  --bs-btn-hover-bg: var(--vk-primary-dark);
+  --bs-btn-hover-border-color: var(--vk-primary-dark);
+  --bs-btn-active-bg: var(--vk-primary-dark);
+  --bs-btn-active-border-color: var(--vk-primary-dark);
+}
+
+.btn-accent {
+  color: #38270f;
+  border-color: var(--vk-accent);
+  background-color: var(--vk-accent);
+}
+
+.btn-accent:hover,
+.btn-accent:focus {
+  color: #38270f;
+  border-color: #d59442;
+  background-color: #d59442;
+}
+
+.table {
+  --bs-table-color: var(--vk-text);
+  --bs-table-border-color: var(--vk-border);
+}
+
+.table thead th {
+  color: var(--vk-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.form-control,
+.form-select {
+  border-color: var(--vk-border);
+  border-radius: 0.5rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--vk-primary);
+  box-shadow: 0 0 0 0.2rem rgb(40 124 114 / 15%);
+}
+
+.durum-rozeti {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.durum-bekliyor {
+  color: var(--vk-warning-text);
+  background-color: var(--vk-warning-bg);
+}
+
+.durum-onaylandi,
+.durum-tamamlandi {
+  color: var(--vk-success-text);
+  background-color: var(--vk-success-bg);
+}
+
+.durum-reddedildi,
+.durum-iptal-edildi {
+  color: var(--vk-danger-text);
+  background-color: var(--vk-danger-bg);
+}
+
+.durum-bilgi {
+  color: var(--vk-info-text);
+  background-color: var(--vk-info-bg);
+}
+
+footer {
+  color: var(--vk-muted);
+  background-color: var(--vk-surface);
+}
