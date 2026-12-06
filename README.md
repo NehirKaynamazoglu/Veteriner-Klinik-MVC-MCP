@@ -15,17 +15,18 @@ ASP.NET Core MVC (.NET 10) ve PostgreSQL kullanılarak geliştirilen veteriner k
 
 ## Geliştirme ortamı
 
-1. PostgreSQL üzerinde `veteriner_klinik` veritabanını oluşturun.
+1. PostgreSQL sunucusunu başlatın. `VeterinerKlinikDb` veritabanı, migration uygulanırken oluşturulur.
 2. Bağlantı bilgisini gizli tutmak için proje dizininde User Secrets kullanın:
 
    ```powershell
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=veteriner_klinik;Username=postgres;Password=<parolaniz>"
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=VeterinerKlinikDb;Username=postgres;Password=<parolaniz>" --project VeterinerKlinik.Web
    ```
 
-3. Uygulamayı başlatın:
+3. Şemayı oluşturun ve uygulamayı başlatın:
 
    ```powershell
+   dotnet ef database update --project VeterinerKlinik.Web
    dotnet run --project VeterinerKlinik.Web
    ```
 
-`appsettings.json` içindeki bağlantı örneği parola içermez; gerçek bağlantı bilgileri kaynak koduna eklenmemelidir.
+`appsettings.json` içindeki bağlantı örneği parola içermez; gerçek bağlantı bilgileri kaynak koduna eklenmemelidir. Proje EF Core Code First ve ASP.NET Core Identity kullanır.
