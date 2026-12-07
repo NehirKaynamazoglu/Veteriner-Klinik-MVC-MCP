@@ -1,8 +1,199 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model VeterinerKlinik.Web.Models.ViewModels.AnaSayfaViewModel
+@{
+    ViewData["Title"] = "Veteriner Klinik Merkezi";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="home-page">
+    <section class="hero-section" aria-labelledby="hero-title">
+        <div class="hero-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> Şefkatli bakım, sağlıklı patiler</span>
+            @if (Model.KullaniciOturumAcik)
+            {
+                <h1 id="hero-title" class="hero-title">Hoş geldiniz, <span>@Model.KullaniciAdi</span></h1>
+                <p class="hero-description">@Model.KullaniciRolBilgilendirmesi</p>
+                <div class="welcome-card">
+                    <span class="welcome-card-label">Hesap bilginiz</span>
+                    <strong>@Model.KullaniciRolEtiketi</strong>
+                    <p>Kliniğimizin hizmetlerini ve evcil dostlarınız için takip adımlarını buradan keşfedebilirsiniz.</p>
+                </div>
+                <a class="btn btn-primary hero-button" asp-controller="Home" asp-action="Index" asp-fragment="randevu">
+                    Randevu adımlarını keşfet
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+            }
+            else
+            {
+                <h1 id="hero-title" class="hero-title">Patili dostlarınız için güvenilir ve şefkatli veteriner bakımı</h1>
+                <p class="hero-description">
+                    Her canın kendine özgü olduğunu biliyoruz. Uzman ekibimiz, dostlarınızın sağlıklı ve mutlu bir yaşam sürmesi için
+                    ihtiyaç duydukları özeni sıcak bir ortamda sunar.
+                </p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary hero-button" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+                    <a class="btn btn-soft hero-button" asp-controller="Hesap" asp-action="Kayit">Hemen Kayıt Ol</a>
+                </div>
+            }
+
+            <div class="hero-hours">
+                <span class="hours-icon" aria-hidden="true">◷</span>
+                <span>
+                    <small>Çalışma saatlerimiz</small>
+                    <strong>@Model.Klinik.AcilisSaati – @Model.Klinik.KapanisSaati</strong>
+                </span>
+                <span class="hours-day">Her gün</span>
+            </div>
+        </div>
+        <div class="hero-art">
+            <img src="~/images/klinik-hero.svg" alt="Veteriner hekim, köpek ve kedilerine şefkatle bakım veriyor" class="hero-illustration" />
+            <div class="hero-art-note">
+                <span class="note-paw" aria-hidden="true">✦</span>
+                <span><strong>Sevgiyle iyileştiriyoruz</strong><small>Her patiye özel ilgi</small></span>
+            </div>
+        </div>
+    </section>
+
+    <section id="hakkimizda" class="content-section about-section" aria-labelledby="about-title">
+        <div class="section-heading">
+            <span class="section-kicker">Kliniğimizi tanıyın</span>
+            <h2 id="about-title">İyi hissettiren bakım, güven veren ekip</h2>
+            <p>Dostlarınızın sağlığını, kendi ailemizin bir parçası gibi önemsiyoruz.</p>
+        </div>
+        <div class="about-grid">
+            <div class="about-story">
+                <span class="about-mark" aria-hidden="true">♡</span>
+                <h3>@Model.Klinik.Ad</h3>
+                <p>
+                    Koruyucu sağlık hizmetlerinden düzenli kontrollere kadar, evcil hayvanların her yaşam döneminde
+                    yanınızdayız. Sakin yaklaşımımız ve anlaşılır bilgilendirmemizle ziyaretleri hem dostlarınız hem
+                    sizin için daha rahat hale getiriyoruz.
+                </p>
+                <div class="about-promise">
+                    <span aria-hidden="true">✓</span>
+                    <span>Şefkatli yaklaşım <b>·</b> Açık iletişim <b>·</b> Güvenilir takip</span>
+                </div>
+            </div>
+            <div class="clinic-info-card">
+                <div class="clinic-info-heading">
+                    <span class="info-symbol" aria-hidden="true">⌖</span>
+                    <div>
+                        <span class="section-kicker">Ziyaret bilgilerimiz</span>
+                        <h3>Size yakınız</h3>
+                    </div>
+                </div>
+                <dl class="clinic-details">
+                    <div>
+                        <dt>Adres</dt>
+                        <dd>@Model.Klinik.Adres</dd>
+                    </div>
+                    <div>
+                        <dt>Telefon</dt>
+                        <dd>
+                            @if (!string.IsNullOrWhiteSpace(Model.Klinik.TelefonBaglantisi))
+                            {
+                                <a href="tel:@Model.Klinik.TelefonBaglantisi">@Model.Klinik.Telefon</a>
+                            }
+                            else
+                            {
+                                @Model.Klinik.Telefon
+                            }
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Çalışma saatleri</dt>
+                        <dd>Her gün, @Model.Klinik.AcilisSaati – @Model.Klinik.KapanisSaati</dd>
+                    </div>
+                </dl>
+                <span class="clinic-open-label"><span></span> Sizi ve dostunuzu bekliyoruz</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="hizmetler" class="content-section services-section" aria-labelledby="services-title">
+        <div class="section-heading section-heading-row">
+            <div>
+                <span class="section-kicker">Sağlıkları için her zaman yanınızda</span>
+                <h2 id="services-title">Hizmetlerimiz</h2>
+                <p>İhtiyaca uygun, özenle planlanmış veteriner sağlık hizmetleri.</p>
+            </div>
+            <span class="section-flourish" aria-hidden="true">✳</span>
+        </div>
+
+        @if (Model.Hizmetler.Count > 0)
+        {
+            <div class="service-grid">
+                @foreach (var hizmet in Model.Hizmetler)
+                {
+                    <article class="service-card">
+                        <span class="service-mark" aria-hidden="true">✦</span>
+                        <h3>@hizmet.Ad</h3>
+                        <p>@hizmet.Aciklama</p>
+                        <div class="service-meta">
+                            <span>@hizmet.SureDakika dakika</span>
+                            <strong>@hizmet.UcretGosterimi</strong>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-services">
+                <span aria-hidden="true">♡</span>
+                <p>Hizmetlerimiz hakkında bilgi almak için lütfen kliniğimizle iletişime geçin.</p>
+            </div>
+        }
+
+        <div class="care-spotlights">
+            <article class="care-spotlight">
+                <img src="~/images/hizmet-muayene.svg" alt="Veteriner hekim bir köpeği muayene ediyor" class="care-illustration" />
+                <div>
+                    <span class="section-kicker">Önleyici sağlık</span>
+                    <h3>Düzenli muayene</h3>
+                    <p>Rutin kontrollerle dostunuzun sağlığını yakından izleyin, ihtiyaçlarını erken fark edin.</p>
+                </div>
+            </article>
+            <article class="care-spotlight">
+                <img src="~/images/hizmet-asi.svg" alt="Evcil hayvanlar için koruyucu aşı takvimi" class="care-illustration" />
+                <div>
+                    <span class="section-kicker">Güvenli koruma</span>
+                    <h3>Aşı ve takip</h3>
+                    <p>Aşı zamanlarını düzenli takip ederek dostunuzun koruyucu sağlık planını birlikte oluşturun.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section id="randevu" class="content-section steps-section" aria-labelledby="steps-title">
+        <div class="section-heading">
+            <span class="section-kicker">Kolay ve düzenli takip</span>
+            <h2 id="steps-title">Dostunuzun bakımına 3 adımda başlayın</h2>
+            <p>Sağlık yolculuğunu birlikte planlamak artık çok kolay.</p>
+        </div>
+        <div class="steps-grid">
+            <article class="step-card">
+                <span class="step-number">01</span>
+                <div class="step-icon" aria-hidden="true">♡</div>
+                <h3>Üye olun</h3>
+                <p>Hesabınızı oluşturun ve kliniğimizin dijital hizmetlerini kullanmaya başlayın.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">02</span>
+                <div class="step-icon" aria-hidden="true">⌂</div>
+                <h3>Evcil dostunuzu ekleyin</h3>
+                <p>Dostunuzun profilini oluşturarak sağlık bilgilerini düzenli biçimde takip edin.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">03</span>
+                <div class="step-icon" aria-hidden="true">✚</div>
+                <h3>Bakımını planlayın</h3>
+                <p>Uzman veteriner ekibimizle randevu ve aşı takibini güvenle planlayın.</p>
+            </article>
+        </div>
+        @if (!Model.KullaniciOturumAcik)
+        {
+            <div class="steps-action">
+                <a class="btn btn-primary" asp-controller="Hesap" asp-action="Kayit">Dostunuz için hesap oluşturun</a>
+            </div>
+        }
+    </section>
 </div>

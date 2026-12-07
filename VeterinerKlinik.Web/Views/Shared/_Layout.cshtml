@@ -9,35 +9,41 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom mb-4">
-            <div class="container">
-                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">Veteriner Kliniği</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu" aria-controls="anaMenu"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="anaMenu">
-                    <ul class="navbar-nav ms-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
-                        </li>
-                    </ul>
+        <nav class="site-navbar" aria-label="Ana gezinme">
+            <div class="container nav-inner">
+                <a class="brand-lockup" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true">V</span>
+                    <span class="brand-name">Veteriner Klinik <small>Merkezi</small></span>
+                </a>
+                <ul class="primary-nav">
+                    <li><a asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="hakkimizda">Hakkımızda</a></li>
+                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetlerimiz</a></li>
+                </ul>
+                <div class="account-nav">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="user-email" title="@User.Identity.Name">@User.Identity.Name</span>
+                        <form asp-controller="Hesap" asp-action="Cikis" method="post">
+                            <button type="submit" class="btn btn-primary nav-action">Çıkış</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="nav-login" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+                        <a class="btn btn-primary nav-action" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
+                    }
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container py-3">
-        <main role="main" class="pb-4">
-            @RenderBody()
-        </main>
-    </div>
+    <main role="main" class="container page-main">
+        @RenderBody()
+    </main>
 
-    <footer class="border-top py-3 text-muted">
+    <footer class="site-footer">
         <div class="container">
-            <small>&copy; @DateTime.Now.Year Veteriner Kliniği</small>
+            <small>&copy; 2026 Veteriner Kliniği | Ders Grubu: 1-A</small>
         </div>
     </footer>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

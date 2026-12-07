@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" role="img" aria-labelledby="title description">
+  <title id="title">Aşı ve koruyucu sağlık takibi</title>
+  <desc id="description">Takvim, koruyucu sağlık işareti ve mutlu bir evcil hayvanı anlatan illüstrasyon.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#f5eff9"/>
+      <stop offset="1" stop-color="#e6d9f1"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="211" cy="264" rx="164" ry="17" fill="#c8b3d9" opacity=".42"/>
+  <circle cx="210" cy="146" r="116" fill="url(#bg)"/>
+  <rect x="232" y="61" width="115" height="135" rx="19" fill="#fff" stroke="#d8c6e5" stroke-width="4"/>
+  <path d="M232 91h115" stroke="#a582bf" stroke-linecap="round" stroke-width="12"/>
+  <path d="M258 51v24m63-24v24" stroke="#8c69aa" stroke-linecap="round" stroke-width="8"/>
+  <path d="m271 137 15 15 28-31" fill="none" stroke="#8a67ac" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+  <path d="M269 174h40" stroke="#d8c6e5" stroke-linecap="round" stroke-width="6"/>
+  <path d="M76 222c3-29 22-48 51-51l39-5 23 73H76Z" fill="#72509b"/>
+  <path d="M158 230c0-46 12-82 36-100 19-14 51-14 71 0 23 17 30 57 26 100H158Z" fill="#fff"/>
+  <path d="M179 143c-4-30 10-52 36-53 28-1 43 21 39 54l-11 34c-7 21-49 22-58 0l-6-35Z" fill="#f0c7a5"/>
+  <path d="M189 109c-1-24 12-39 31-39 20 0 31 18 27 41-10-8-20-12-30-12-10 0-19 3-28 10Z" fill="#533e50"/>
+  <path d="M183 113c-14 11-15 28-2 42m77-42c14 11 15 28 2 42" fill="none" stroke="#533e50" stroke-linecap="round" stroke-width="8"/>
+  <circle cx="203" cy="131" r="3.2" fill="#493541"/>
+  <circle cx="234" cy="131" r="3.2" fill="#493541"/>
+  <path d="M209 150c7 6 14 6 21 0" fill="none" stroke="#a66c70" stroke-linecap="round" stroke-width="3"/>
+  <path d="M184 194c-19-6-33 2-40 18m98-18c16-5 31 2 37 17" fill="none" stroke="#efc3a3" stroke-linecap="round" stroke-width="15"/>
+  <path d="M198 178h31l-15 29-16-29Z" fill="#ad88c5"/>
+  <path d="M213 205c-16 18-21 34-18 48" fill="none" stroke="#9773b7" stroke-linecap="round" stroke-width="6"/>
+  <circle cx="195" cy="257" r="9" fill="#b894d0" stroke="#fff" stroke-width="4"/>
+  <circle cx="106" cy="111" r="23" fill="#fff" opacity=".8"/>
+  <path d="M106 96v30m-15-15h30" stroke="#a47fc0" stroke-linecap="round" stroke-width="6"/>
+  <path d="M344 224c10-14 20-14 30 0m-15-9v22" fill="none" stroke="#ac84c4" stroke-linecap="round" stroke-width="4"/>
+</svg>
