@@ -1,0 +1,52 @@
+@model VeterinerKlinik.Web.Models.ViewModels.KullaniciYonetimFormViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Düzenle";
+}
+
+<section class="management-page form-page">
+    <h1>Kullanıcı Düzenle</h1>
+    <p class="text-muted">Veteriner rolü seçildiğinde klinik ve uzmanlık bilgileriyle veteriner profili oluşturulur veya güncellenir.</p>
+    <form asp-action="Kaydet" method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Soyad" class="form-label"></label>
+            <input asp-for="Soyad" class="form-control" />
+            <span asp-validation-for="Soyad" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Eposta" class="form-label"></label>
+            <input asp-for="Eposta" class="form-control" />
+            <span asp-validation-for="Eposta" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Telefon" class="form-label"></label>
+            <input asp-for="Telefon" class="form-control" />
+            <span asp-validation-for="Telefon" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Rol" class="form-label"></label>
+            <select asp-for="Rol" asp-items="Model.Roller" class="form-select"></select>
+            <span asp-validation-for="Rol" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="KlinikId" class="form-label"></label>
+            <select asp-for="KlinikId" asp-items="Model.Klinikler" class="form-select">
+                <option value="">Veteriner değilse boş bırakın</option>
+            </select>
+            <span asp-validation-for="KlinikId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="UzmanlikAlani" class="form-label"></label>
+            <input asp-for="UzmanlikAlani" class="form-control" />
+            <span asp-validation-for="UzmanlikAlani" class="field-validation"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
+    </form>
+</section>

@@ -1,0 +1,39 @@
+@model VeterinerKlinik.Web.Models.ViewModels.RandevuFormViewModel
+@{
+    ViewData["Title"] = "Randevu Oluştur";
+}
+
+<section class="management-page form-page">
+    <h1>Randevu Oluştur</h1>
+    <p class="text-muted">Randevu isteği veteriner onayına iletilir. Saat müsaitliği ve çakışmalar kayıttan önce denetlenir.</p>
+    <form asp-action="Kaydet" method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="mb-3">
+            <label asp-for="EvcilHayvanId" class="form-label"></label>
+            <select asp-for="EvcilHayvanId" asp-items="Model.EvcilHayvanlar" class="form-select"><option value="">Hayvan seçiniz</option></select>
+            <span asp-validation-for="EvcilHayvanId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="VeterinerId" class="form-label"></label>
+            <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select"><option value="">Veteriner seçiniz</option></select>
+            <span asp-validation-for="VeterinerId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="HizmetId" class="form-label"></label>
+            <select asp-for="HizmetId" asp-items="Model.Hizmetler" class="form-select"><option value="">Hizmet seçiniz</option></select>
+            <span asp-validation-for="HizmetId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="BaslangicZamani" class="form-label"></label>
+            <input asp-for="BaslangicZamani" type="datetime-local" class="form-control" />
+            <span asp-validation-for="BaslangicZamani" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Sikayet" class="form-label"></label>
+            <textarea asp-for="Sikayet" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Sikayet" class="field-validation"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Randevu İsteği Oluştur</button>
+        <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
+    </form>
+</section>

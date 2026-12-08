@@ -1,0 +1,52 @@
+@model VeterinerKlinik.Web.Models.ViewModels.VeterinerDetayViewModel
+@{
+    ViewData["Title"] = "Veteriner Detayı";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>@Model.Veteriner.AdSoyad</h1>
+            <p>@Model.Veteriner.UzmanlikAlani</p>
+        </div>
+        <div class="button-group">
+            @if (Model.ProfilDuzenleyebilir)
+            {
+                <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@Model.Veteriner.Id">Profili Düzenle</a>
+            }
+            @if (Model.MusaitlikDuzenleyebilir)
+            {
+                <a class="btn btn-primary" asp-action="Musaitlik" asp-route-id="@Model.Veteriner.Id">Müsaitlik Yönetimi</a>
+            }
+        </div>
+    </div>
+    <dl class="detail-list">
+        <dt>Klinik</dt><dd><a asp-controller="Klinik" asp-action="Detay" asp-route-id="@Model.Veteriner.KlinikId">@Model.Veteriner.Klinik.Ad</a></dd>
+        <dt>Biyografi</dt><dd>@(Model.Veteriner.Biyografi ?? "Biyografi eklenmemiş.")</dd>
+        <dt>Durum</dt><dd>@(Model.Veteriner.AktifMi ? "Aktif" : "Pasif")</dd>
+    </dl>
+    <h2 class="section-title">Haftalık müsaitlik</h2>
+    @if (Model.Musaitlikler.Count == 0)
+    {
+        <p class="empty-state">Henüz müsaitlik bilgisi girilmemiş.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Gün</th><th>Saat</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var saat in Model.Musaitlikler)
+                    {
+                        <tr>
+                            <td>@System.Globalization.CultureInfo.GetCultureInfo("tr-TR").DateTimeFormat.GetDayName(saat.Gun)</td>
+                            <td>@saat.BaslangicSaati.ToString("HH:mm") - @saat.BitisSaati.ToString("HH:mm")</td>
+                            <td><span class="durum-rozeti @(saat.NobetciMi ? "durum-bekliyor" : "durum-bilgi")">@(saat.NobetciMi ? "Nöbetçi" : "Normal mesai")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <a asp-action="Index">Veteriner listesine dön</a>
+</section>

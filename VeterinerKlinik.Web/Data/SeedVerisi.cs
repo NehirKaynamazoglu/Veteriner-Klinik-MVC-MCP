@@ -16,229 +16,510 @@ public static class SeedVerisi
         var userManager = services.GetRequiredService<UserManager<UygulamaKullanicisi>>();
         var configuration = services.GetRequiredService<IConfiguration>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("SeedVerisi");
+        var password = configuration["SeedAyarlari:VarsayilanParola"];
 
         foreach (var roleName in new[] { KullaniciRolleri.Admin, KullaniciRolleri.Veteriner, KullaniciRolleri.Uye })
         {
             if (!await roleManager.RoleExistsAsync(roleName))
             {
-                var roleResult = await roleManager.CreateAsync(new IdentityRole(roleName));
-                if (!roleResult.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        $"'{roleName}' rolü oluşturulamadı: {string.Join("; ", roleResult.Errors.Select(error => error.Description))}");
-                }
+                var result = await roleManager.CreateAsync(new IdentityRole(roleName));
+                EnsureSucceeded(result, $"'{roleName}' rolü oluşturulamadı.");
             }
         }
 
-        var defaultPassword = configuration["SeedAyarlari:VarsayilanParola"];
-        if (string.IsNullOrWhiteSpace(defaultPassword))
+        if (string.IsNullOrWhiteSpace(password))
         {
             logger.LogWarning(
-                "SeedAyarlari:VarsayilanParola ayarlanmamış. Demo kullanıcılarının oluşturulması atlandı; roller ve klinik/hizmet verileri seed edilecek.");
+                "SeedAyarlari:VarsayilanParola ayarlanmamış. Olmayan seed kullanıcıları oluşturulmayacak; mevcut hesaplar ve klinik verileri güncellenmeye devam edecek.");
         }
 
-        var admin = await GetOrCreateUserAsync(
-            userManager, "admin@veterinerklinik.local", "Sistem", "Yöneticisi", KullaniciRolleri.Admin, defaultPassword);
-        var veterinarianUser = await GetOrCreateUserAsync(
-            userManager, "veteriner@veterinerklinik.local", "Ayşe", "Demir", KullaniciRolleri.Veteriner, defaultPassword);
-        var member = await GetOrCreateUserAsync(
-            userManager, "uye@veterinerklinik.local", "Deniz", "Yılmaz", KullaniciRolleri.Uye, defaultPassword);
+        var clinic = await GetOrCreateClinicAsync(dbContext);
+        var servicesByName = await SeedServicesAsync(dbContext);
 
-        var clinic = await dbContext.Klinikler.SingleOrDefaultAsync(item => item.Ad == KlinikAdi);
-        if (clinic is null)
+        await UpsertUserAsync(userManager, password, "admin@veterinerklinik.local", "Sistem", "Yöneticisi",
+            null, KullaniciRolleri.Admin);
+        var demoVetUser = await UpsertUserAsync(userManager, password, "veteriner@veterinerklinik.local",
+            "Ayşe", "Demir", null, KullaniciRolleri.Veteriner);
+        var demoMember = await UpsertUserAsync(userManager, password, "uye@veterinerklinik.local",
+            "Deniz", "Yılmaz", null, KullaniciRolleri.Uye);
+
+        var admin = await UpsertUserAsync(userManager, password, "nehirkaynamazoglu@gmail.com",
+            "Nehir", "Kaynamazoğlu", "0532 100 10 01", KullaniciRolleri.Admin);
+
+        var veterinarianSeeds = new[]
         {
-            clinic = new Klinik
-            {
-                Ad = KlinikAdi,
-                Adres = "Serdivan, Sakarya",
-                Telefon = "0264 000 00 00",
-                AcilisSaati = new TimeOnly(9, 0),
-                KapanisSaati = new TimeOnly(18, 0),
-                AktifMi = true
-            };
-            dbContext.Klinikler.Add(clinic);
-            await dbContext.SaveChangesAsync();
+            new VeterinerTohum(
+                "husna.okatan@veterinerklinik.com", "Hüsna", "Okatan", "0532 201 11 01",
+                "İç Hastalıkları ve Genel Muayene", "İç hastalıkları ve genel muayene alanında hizmet verir.",
+                ["Genel Muayene", "Kontrol Muayenesi", "Dermatoloji"]),
+            new VeterinerTohum(
+                "metehan.alacam@veterinerklinik.com", "Metehan", "Alaçam", "0532 201 11 02",
+                "Cerrahi ve Ortopedi", "Cerrahi ve ortopedi alanında hizmet verir.",
+                ["Cerrahi Müdahale", "Diş Sağlığı", "Genel Muayene"]),
+            new VeterinerTohum(
+                "ilayda.kesti@veterinerklinik.com", "İlayda Hazal", "Kesti", "0532 201 11 03",
+                "Aşılama ve Koruyucu Hekimlik", "Aşılama ve koruyucu hekimlik alanında hizmet verir.",
+                ["Aşılama", "Kontrol Muayenesi", "Genel Muayene"]),
+            new VeterinerTohum(
+                "mirsad.gultas@veterinerklinik.com", "Mirsad", "Gültaş", "0532 201 11 04",
+                "Diş Sağlığı ve Dermatoloji", "Diş sağlığı ve dermatoloji alanında hizmet verir.",
+                ["Diş Sağlığı", "Dermatoloji", "Genel Muayene"])
+        };
+
+        var veterinarians = new List<Veteriner>();
+        if (demoVetUser is not null)
+        {
+            var demoVet = await UpsertVeterinarianAsync(
+                dbContext, demoVetUser, clinic.Id, "Küçük Hayvan Sağlığı",
+                "Koruyucu sağlık ve genel muayene hizmetleri.");
+            veterinarians.Add(demoVet);
+            await AddVeterinarianServicesAsync(dbContext, demoVet, ["Genel Muayene"], servicesByName);
+            await EnsureAvailabilityAsync(dbContext, demoVet.Id);
         }
 
-        var hizmetler = new[]
+        foreach (var seed in veterinarianSeeds)
+        {
+            var user = await UpsertUserAsync(userManager, password, seed.Email, seed.FirstName, seed.LastName,
+                seed.Phone, KullaniciRolleri.Veteriner);
+            if (user is null)
+            {
+                continue;
+            }
+
+            var veterinarian = await UpsertVeterinarianAsync(
+                dbContext, user, clinic.Id, seed.Specialty, seed.Biography);
+            veterinarians.Add(veterinarian);
+            await AddVeterinarianServicesAsync(dbContext, veterinarian, seed.ServiceNames, servicesByName);
+            await EnsureAvailabilityAsync(dbContext, veterinarian.Id);
+        }
+
+        var customerSeeds = new[]
+        {
+            new MusteriTohum("asiyenur.ulubas@gmail.com", "Asiyenur", "Ulubaş", "0535 301 21 01",
+                [new HayvanTohum("Pamuk", "Kedi", "Scottish Fold", "Dişi", new DateOnly(2024, 5, 10), 4.1m)]),
+            new MusteriTohum("halime.bilge@gmail.com", "Halime", "Bilge", "0535 301 21 02",
+                [new HayvanTohum("Karabaş", "Köpek", "Golden Retriever", "Erkek", new DateOnly(2023, 3, 15), 28.5m)]),
+            new MusteriTohum("zeliha.bicer@gmail.com", "Zeliha", "Biçer", "0535 301 21 03",
+                [new HayvanTohum("Duman", "Kedi", "British Shorthair", "Erkek", new DateOnly(2025, 4, 20), 4.8m)]),
+            new MusteriTohum("aysenur.karakoc@gmail.com", "Ayşenur", "Karakoç", "0535 301 21 04",
+                [new HayvanTohum("Limon", "Kuş", "Muhabbet Kuşu", "Erkek", new DateOnly(2025, 8, 1), 0.04m)]),
+            new MusteriTohum("elanur.kirikkale@gmail.com", "Elanur", "Kırıkkale", "0535 301 21 05",
+                [
+                    new HayvanTohum("Zeytin", "Kedi", "Tekir", "Dişi", new DateOnly(2022, 11, 12), 3.9m),
+                    new HayvanTohum("Pati", "Köpek", "Pomeranian", "Dişi", new DateOnly(2024, 9, 5), 3.2m)
+                ]),
+            new MusteriTohum("ceren.saat@gmail.com", "Ceren", "Saat", "0535 301 21 06",
+                [new HayvanTohum("Badem", "Köpek", "French Bulldog", "Erkek", new DateOnly(2024, 1, 18), 11.2m)]),
+            new MusteriTohum("elifsena.sonmez@gmail.com", "Elif Sena", "Sönmez", "0535 301 21 07",
+                [new HayvanTohum("Tarçın", "Kedi", "Van Kedisi", "Dişi", new DateOnly(2023, 7, 22), 4.4m)]),
+            new MusteriTohum("enes.altintop@gmail.com", "Enes", "Altıntop", "0535 301 21 08",
+                [new HayvanTohum("Fıstık", "Tavşan", "Hollanda Lop", "Erkek", new DateOnly(2025, 6, 14), 1.6m)])
+        };
+
+        var pets = new List<EvcilHayvan>();
+        foreach (var seed in customerSeeds)
+        {
+            var user = await UpsertUserAsync(userManager, password, seed.Email, seed.FirstName, seed.LastName,
+                seed.Phone, KullaniciRolleri.Uye);
+            if (user is null)
+            {
+                continue;
+            }
+
+            foreach (var petSeed in seed.Pets)
+            {
+                pets.Add(await UpsertPetAsync(dbContext, user.Id, petSeed));
+            }
+        }
+
+        if (demoMember is not null)
+        {
+            pets.Add(await UpsertPetAsync(dbContext, demoMember.Id,
+                new HayvanTohum("Misket", "Kedi", "Tekir", "Dişi", new DateOnly(2022, 4, 12), 4.25m)));
+        }
+
+        if (veterinarians.Count > 0 && pets.Count > 0)
+        {
+            await SeedVaccinesAsync(dbContext, pets, veterinarians);
+            await SeedAppointmentsAsync(dbContext, pets, veterinarians);
+        }
+        else
+        {
+            logger.LogInformation("Demo hayvan, aşı ve randevu kayıtları için kullanılabilir kullanıcı/veteriner bulunamadı.");
+        }
+
+        await dbContext.SaveChangesAsync();
+        var userCount = await userManager.Users.CountAsync();
+        var vaccineCount = await dbContext.AsiKayitlari.CountAsync();
+        var appointmentCount = await dbContext.Randevular.CountAsync();
+        logger.LogInformation(
+            "Seed tamamlandı: Klinik {ClinicName}; {UserCount} kullanıcı; {ServiceCount} hizmet; {VeterinarianCount} veteriner; {PetCount} evcil hayvan; {VaccineCount} aşı ve {AppointmentCount} randevu kaydı hazır.",
+            clinic.Ad, userCount, servicesByName.Count, veterinarians.Count, pets.Count, vaccineCount, appointmentCount);
+    }
+
+    private static async Task<Klinik> GetOrCreateClinicAsync(AppDbContext dbContext)
+    {
+        var clinic = await dbContext.Klinikler.SingleOrDefaultAsync(item => item.Ad == KlinikAdi);
+        if (clinic is not null)
+        {
+            return clinic;
+        }
+
+        clinic = new Klinik
+        {
+            Ad = KlinikAdi,
+            Adres = "Serdivan, Sakarya",
+            Telefon = "0264 000 00 00",
+            AcilisSaati = new TimeOnly(9, 0),
+            KapanisSaati = new TimeOnly(18, 0),
+            AktifMi = true
+        };
+        dbContext.Klinikler.Add(clinic);
+        await dbContext.SaveChangesAsync();
+        return clinic;
+    }
+
+    private static async Task<Dictionary<string, Hizmet>> SeedServicesAsync(AppDbContext dbContext)
+    {
+        var seeds = new[]
         {
             new Hizmet { Ad = "Genel Muayene", Aciklama = "Genel sağlık kontrolü ve muayene.", SureDakika = 30, Ucret = 750m },
             new Hizmet { Ad = "Aşılama", Aciklama = "Yaşa ve sağlık planına uygun aşı uygulaması.", SureDakika = 20, Ucret = 500m },
-            new Hizmet { Ad = "Kontrol Muayenesi", Aciklama = "Tedavi veya işlem sonrası takip muayenesi.", SureDakika = 20, Ucret = 400m }
+            new Hizmet { Ad = "Kontrol Muayenesi", Aciklama = "Tedavi veya işlem sonrası takip muayenesi.", SureDakika = 20, Ucret = 400m },
+            new Hizmet { Ad = "Cerrahi Müdahale", Aciklama = "Veteriner değerlendirmesi sonrası cerrahi işlem.", SureDakika = 60, Ucret = 2500m },
+            new Hizmet { Ad = "Diş Sağlığı", Aciklama = "Ağız ve diş sağlığı muayenesi.", SureDakika = 40, Ucret = 1200m },
+            new Hizmet { Ad = "Dermatoloji", Aciklama = "Deri ve tüy sağlığı muayenesi.", SureDakika = 40, Ucret = 1000m }
         };
 
-        foreach (var hizmet in hizmetler)
+        foreach (var seed in seeds)
         {
-            if (!await dbContext.Hizmetler.AnyAsync(item => item.Ad == hizmet.Ad))
+            if (!await dbContext.Hizmetler.AnyAsync(item => item.Ad == seed.Ad))
             {
-                dbContext.Hizmetler.Add(hizmet);
+                dbContext.Hizmetler.Add(seed);
             }
         }
 
         await dbContext.SaveChangesAsync();
-
-        if (admin is null || veterinarianUser is null || member is null)
-        {
-            logger.LogInformation(
-                "Başlangıç klinik ve hizmet verileri hazır. Veteriner profili, evcil hayvan, aşı ve randevu kayıtları demo hesapları hazır olduğunda eklenecek.");
-            return;
-        }
-
-        var veterinarian = await dbContext.Veterinerler
-            .SingleOrDefaultAsync(item => item.UygulamaKullanicisiId == veterinarianUser.Id);
-        if (veterinarian is null)
-        {
-            veterinarian = new Veteriner
-            {
-                AdSoyad = $"{veterinarianUser.Ad} {veterinarianUser.Soyad}",
-                UzmanlikAlani = "Küçük Hayvan Sağlığı",
-                Biyografi = "Küçük hayvanların koruyucu sağlık ve genel muayene hizmetleri.",
-                KlinikId = clinic.Id,
-                UygulamaKullanicisiId = veterinarianUser.Id,
-                AktifMi = true
-            };
-            dbContext.Veterinerler.Add(veterinarian);
-            await dbContext.SaveChangesAsync();
-        }
-
-        var genelMuayene = await dbContext.Hizmetler.SingleAsync(item => item.Ad == "Genel Muayene");
-        if (!await dbContext.VeterinerHizmetler.AnyAsync(
-                item => item.VeterinerId == veterinarian.Id && item.HizmetId == genelMuayene.Id))
-        {
-            dbContext.VeterinerHizmetler.Add(new VeterinerHizmet
-            {
-                VeterinerId = veterinarian.Id,
-                HizmetId = genelMuayene.Id
-            });
-        }
-
-        foreach (var (day, start, end) in new[]
-                 {
-                     (DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(13, 0)),
-                     (DayOfWeek.Wednesday, new TimeOnly(13, 0), new TimeOnly(18, 0)),
-                     (DayOfWeek.Friday, new TimeOnly(9, 0), new TimeOnly(17, 0))
-                 })
-        {
-            if (!await dbContext.VeterinerMusaitlikleri.AnyAsync(
-                    item => item.VeterinerId == veterinarian.Id
-                        && item.Gun == day
-                        && item.BaslangicSaati == start
-                        && item.BitisSaati == end))
-            {
-                dbContext.VeterinerMusaitlikleri.Add(new VeterinerMusaitlik
-                {
-                    VeterinerId = veterinarian.Id,
-                    Gun = day,
-                    BaslangicSaati = start,
-                    BitisSaati = end,
-                    AktifMi = true
-                });
-            }
-        }
-
-        var pet = await dbContext.EvcilHayvanlar.SingleOrDefaultAsync(
-            item => item.SahipId == member.Id && item.Ad == "Misket");
-        if (pet is null)
-        {
-            pet = new EvcilHayvan
-            {
-                SahipId = member.Id,
-                Ad = "Misket",
-                Tur = "Kedi",
-                Irk = "Tekir",
-                DogumTarihi = new DateOnly(2022, 4, 12),
-                Kilo = 4.25m,
-                Cinsiyet = "Dişi",
-                Notlar = "Demo hasta kaydı."
-            };
-            dbContext.EvcilHayvanlar.Add(pet);
-            await dbContext.SaveChangesAsync();
-        }
-
-        if (!await dbContext.AsiKayitlari.AnyAsync(
-                item => item.EvcilHayvanId == pet.Id && item.AsiAdi == "Karma aşı"))
-        {
-            dbContext.AsiKayitlari.Add(new AsiKaydi
-            {
-                EvcilHayvanId = pet.Id,
-                AsiAdi = "Karma aşı",
-                UygulamaTarihi = new DateOnly(2026, 11, 15),
-                SonrakiDozTarihi = new DateOnly(2027, 11, 15),
-                VeterinerId = veterinarian.Id,
-                Not = "Örnek aşı kaydı."
-            });
-        }
-
-        var appointmentStart = new DateTime(2027, 1, 5, 10, 0, 0, DateTimeKind.Utc);
-        if (!await dbContext.Randevular.AnyAsync(
-                item => item.EvcilHayvanId == pet.Id
-                    && item.VeterinerId == veterinarian.Id
-                    && item.HizmetId == genelMuayene.Id
-                    && item.Sikayet == "Yıllık genel kontrol"))
-        {
-            dbContext.Randevular.Add(new Randevu
-            {
-                EvcilHayvanId = pet.Id,
-                VeterinerId = veterinarian.Id,
-                HizmetId = genelMuayene.Id,
-                BaslangicZamani = appointmentStart,
-                BitisZamani = appointmentStart.AddMinutes(genelMuayene.SureDakika),
-                Ucret = genelMuayene.Ucret,
-                Durum = RandevuDurumu.Bekliyor,
-                Sikayet = "Yıllık genel kontrol"
-            });
-        }
-
-        await dbContext.SaveChangesAsync();
-        logger.LogInformation(
-            "Başlangıç verileri tamamlandı: {RoleCount} rol, {ClinicName} kliniği, {ServiceCount} hizmet ve demo hasta/randevu kayıtları hazır.",
-            3,
-            clinic.Ad,
-            hizmetler.Length);
+        return await dbContext.Hizmetler.ToDictionaryAsync(item => item.Ad);
     }
 
-    private static async Task<UygulamaKullanicisi?> GetOrCreateUserAsync(
+    private static async Task<UygulamaKullanicisi?> UpsertUserAsync(
         UserManager<UygulamaKullanicisi> userManager,
+        string? password,
         string email,
         string firstName,
         string lastName,
-        string role,
-        string? defaultPassword)
+        string? phone,
+        string role)
     {
         var user = await userManager.FindByEmailAsync(email);
-        if (user is null && !string.IsNullOrWhiteSpace(defaultPassword))
+        if (user is null)
         {
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                return null;
+            }
+
             user = new UygulamaKullanicisi
             {
                 UserName = email,
                 Email = email,
                 EmailConfirmed = true,
                 Ad = firstName,
-                Soyad = lastName
+                Soyad = lastName,
+                PhoneNumber = phone
             };
-            var createResult = await userManager.CreateAsync(user, defaultPassword);
-            if (!createResult.Succeeded)
+            var createResult = await userManager.CreateAsync(user, password);
+            EnsureSucceeded(createResult, $"'{email}' seed hesabı oluşturulamadı.");
+        }
+        else
+        {
+            var userChanged = user.Ad != firstName
+                || user.Soyad != lastName
+                || (phone is not null && user.PhoneNumber != phone);
+            user.Ad = firstName;
+            user.Soyad = lastName;
+            if (phone is not null)
             {
-                throw new InvalidOperationException(
-                    $"'{email}' demo hesabı oluşturulamadı: {string.Join("; ", createResult.Errors.Select(error => error.Description))}");
+                user.PhoneNumber = phone;
+            }
+
+            if (userChanged)
+            {
+                var updateResult = await userManager.UpdateAsync(user);
+                EnsureSucceeded(updateResult, $"'{email}' seed hesabı güncellenemedi.");
             }
         }
 
-        if (user is null)
+        var currentRoles = await userManager.GetRolesAsync(user);
+        foreach (var currentRole in currentRoles.Where(item => item != role))
         {
-            return null;
+            var removeResult = await userManager.RemoveFromRoleAsync(user, currentRole);
+            EnsureSucceeded(removeResult, $"'{email}' hesabından '{currentRole}' rolü kaldırılamadı.");
         }
 
-        if (!await userManager.IsInRoleAsync(user, role))
+        if (!currentRoles.Contains(role, StringComparer.Ordinal))
         {
-            var roleResult = await userManager.AddToRoleAsync(user, role);
-            if (!roleResult.Succeeded)
-            {
-                throw new InvalidOperationException(
-                    $"'{email}' hesabına '{role}' rolü atanamadı: {string.Join("; ", roleResult.Errors.Select(error => error.Description))}");
-            }
+            var addResult = await userManager.AddToRoleAsync(user, role);
+            EnsureSucceeded(addResult, $"'{email}' hesabına '{role}' rolü atanamadı.");
         }
 
         return user;
     }
+
+    private static async Task<Veteriner> UpsertVeterinarianAsync(
+        AppDbContext dbContext,
+        UygulamaKullanicisi user,
+        int clinicId,
+        string specialty,
+        string biography)
+    {
+        var veterinarian = await dbContext.Veterinerler
+            .SingleOrDefaultAsync(item => item.UygulamaKullanicisiId == user.Id);
+        if (veterinarian is null)
+        {
+            veterinarian = new Veteriner { UygulamaKullanicisiId = user.Id };
+            dbContext.Veterinerler.Add(veterinarian);
+        }
+
+        veterinarian.AdSoyad = $"{user.Ad} {user.Soyad}";
+        veterinarian.UzmanlikAlani = specialty;
+        veterinarian.Biyografi = biography;
+        veterinarian.KlinikId = clinicId;
+        veterinarian.AktifMi = true;
+        await dbContext.SaveChangesAsync();
+        return veterinarian;
+    }
+
+    private static async Task AddVeterinarianServicesAsync(
+        AppDbContext dbContext,
+        Veteriner veterinarian,
+        IEnumerable<string> serviceNames,
+        IReadOnlyDictionary<string, Hizmet> services)
+    {
+        foreach (var name in serviceNames)
+        {
+            var service = services[name];
+            if (!await dbContext.VeterinerHizmetler.AnyAsync(item =>
+                    item.VeterinerId == veterinarian.Id && item.HizmetId == service.Id))
+            {
+                dbContext.VeterinerHizmetler.Add(new VeterinerHizmet
+                {
+                    VeterinerId = veterinarian.Id,
+                    HizmetId = service.Id
+                });
+            }
+        }
+
+        await dbContext.SaveChangesAsync();
+    }
+
+    private static async Task EnsureAvailabilityAsync(AppDbContext dbContext, int veterinarianId)
+    {
+        var oldDemoHours = new[]
+        {
+            (DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(13, 0)),
+            (DayOfWeek.Wednesday, new TimeOnly(13, 0), new TimeOnly(18, 0)),
+            (DayOfWeek.Friday, new TimeOnly(9, 0), new TimeOnly(17, 0))
+        };
+        foreach (var (day, start, end) in oldDemoHours)
+        {
+            var oldAvailability = await dbContext.VeterinerMusaitlikleri.FirstOrDefaultAsync(item =>
+                item.VeterinerId == veterinarianId
+                && item.Gun == day
+                && item.BaslangicSaati == start
+                && item.BitisSaati == end
+                && !item.NobetciMi
+                && item.AktifMi);
+            if (oldAvailability is not null)
+            {
+                oldAvailability.AktifMi = false;
+            }
+        }
+
+        foreach (var day in new[]
+                 {
+                     DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                     DayOfWeek.Thursday, DayOfWeek.Friday
+                 })
+        {
+            await UpsertAvailabilityAsync(
+                dbContext, veterinarianId, day, new TimeOnly(9, 0), new TimeOnly(18, 0), onCall: false);
+        }
+
+        await UpsertAvailabilityAsync(
+            dbContext, veterinarianId, DayOfWeek.Tuesday, new TimeOnly(18, 0), new TimeOnly(22, 0), onCall: true);
+        await UpsertAvailabilityAsync(
+            dbContext, veterinarianId, DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(13, 0), onCall: true);
+    }
+
+    private static async Task UpsertAvailabilityAsync(
+        AppDbContext dbContext,
+        int veterinarianId,
+        DayOfWeek day,
+        TimeOnly start,
+        TimeOnly end,
+        bool onCall)
+    {
+        var availability = await dbContext.VeterinerMusaitlikleri.FirstOrDefaultAsync(item =>
+            item.VeterinerId == veterinarianId
+            && item.Gun == day
+            && item.BaslangicSaati == start
+            && item.BitisSaati == end
+            && item.NobetciMi == onCall);
+        if (availability is null)
+        {
+            dbContext.VeterinerMusaitlikleri.Add(new VeterinerMusaitlik
+            {
+                VeterinerId = veterinarianId,
+                Gun = day,
+                BaslangicSaati = start,
+                BitisSaati = end,
+                NobetciMi = onCall,
+                AktifMi = true
+            });
+        }
+        else
+        {
+            availability.AktifMi = true;
+        }
+    }
+
+    private static async Task<EvcilHayvan> UpsertPetAsync(
+        AppDbContext dbContext,
+        string ownerId,
+        HayvanTohum seed)
+    {
+        var pet = await dbContext.EvcilHayvanlar.SingleOrDefaultAsync(
+            item => item.SahipId == ownerId && item.Ad == seed.Name);
+        if (pet is null)
+        {
+            pet = new EvcilHayvan { SahipId = ownerId, Ad = seed.Name };
+            dbContext.EvcilHayvanlar.Add(pet);
+        }
+
+        pet.Tur = seed.Species;
+        pet.Irk = seed.Breed;
+        pet.Cinsiyet = seed.Sex;
+        pet.DogumTarihi = seed.BirthDate;
+        pet.Kilo = seed.Weight;
+        await dbContext.SaveChangesAsync();
+        return pet;
+    }
+
+    private static async Task SeedVaccinesAsync(
+        AppDbContext dbContext,
+        IReadOnlyList<EvcilHayvan> pets,
+        IReadOnlyList<Veteriner> veterinarians)
+    {
+        var vaccineNames = new[]
+        {
+            "Karma aşı", "Kuduz aşısı", "Karma aşı", "Kuş hastalıkları aşısı",
+            "Kuduz aşısı", "Karma aşı", "Karma aşı", "Kuduz aşısı", "Karma aşı", "Kuduz aşısı"
+        };
+
+        for (var index = 0; index < pets.Count; index++)
+        {
+            var pet = pets[index];
+            var name = vaccineNames[index % vaccineNames.Length];
+            var vaccine = await dbContext.AsiKayitlari.FirstOrDefaultAsync(item =>
+                item.EvcilHayvanId == pet.Id && item.AsiAdi == name);
+            if (vaccine is null)
+            {
+                vaccine = new AsiKaydi { EvcilHayvanId = pet.Id, AsiAdi = name };
+                dbContext.AsiKayitlari.Add(vaccine);
+            }
+
+            vaccine.UygulamaTarihi = new DateOnly(2026, 1, 10).AddDays(index * 7);
+            vaccine.SonrakiDozTarihi = vaccine.UygulamaTarihi.AddYears(1);
+            vaccine.VeterinerId = veterinarians[index % veterinarians.Count].Id;
+            vaccine.Not = "Örnek aşı kaydı.";
+        }
+
+        await dbContext.SaveChangesAsync();
+    }
+
+    private static async Task SeedAppointmentsAsync(
+        AppDbContext dbContext,
+        IReadOnlyList<EvcilHayvan> pets,
+        IReadOnlyList<Veteriner> veterinarians)
+    {
+        var statuses = new[]
+        {
+            RandevuDurumu.Bekliyor, RandevuDurumu.Onaylandi, RandevuDurumu.Tamamlandi,
+            RandevuDurumu.IptalEdildi, RandevuDurumu.Reddedildi, RandevuDurumu.Onaylandi,
+            RandevuDurumu.Bekliyor, RandevuDurumu.Tamamlandi, RandevuDurumu.Onaylandi,
+            RandevuDurumu.Bekliyor
+        };
+
+        for (var index = 0; index < pets.Count; index++)
+        {
+            var pet = pets[index];
+            var veterinarian = veterinarians[index % veterinarians.Count];
+            var offeredServices = await dbContext.VeterinerHizmetler
+                .Where(item => item.VeterinerId == veterinarian.Id)
+                .Select(item => item.Hizmet)
+                .OrderBy(item => item.Id)
+                .ToListAsync();
+            var service = offeredServices[index % offeredServices.Count];
+            var start = new DateTime(2027, 2, 1, 10, 0, 0, DateTimeKind.Utc)
+                .AddDays(index / 5 * 7 + index % 5);
+            var exists = await dbContext.Randevular.AnyAsync(item =>
+                item.EvcilHayvanId == pet.Id
+                && item.VeterinerId == veterinarian.Id
+                && item.HizmetId == service.Id
+                && item.BaslangicZamani == start);
+            if (exists)
+            {
+                continue;
+            }
+
+            dbContext.Randevular.Add(new Randevu
+            {
+                EvcilHayvanId = pet.Id,
+                VeterinerId = veterinarian.Id,
+                HizmetId = service.Id,
+                BaslangicZamani = start,
+                BitisZamani = start.AddMinutes(service.SureDakika),
+                Ucret = service.Ucret,
+                Durum = statuses[index % statuses.Length],
+                Sikayet = "Seed örnek randevusu."
+            });
+        }
+
+        await dbContext.SaveChangesAsync();
+    }
+
+    private static void EnsureSucceeded(IdentityResult result, string message)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"{message} {string.Join("; ", result.Errors.Select(error => error.Description))}");
+        }
+    }
+
+    private sealed record VeterinerTohum(
+        string Email,
+        string FirstName,
+        string LastName,
+        string Phone,
+        string Specialty,
+        string Biography,
+        string[] ServiceNames);
+
+    private sealed record MusteriTohum(
+        string Email,
+        string FirstName,
+        string LastName,
+        string Phone,
+        HayvanTohum[] Pets);
+
+    private sealed record HayvanTohum(
+        string Name,
+        string Species,
+        string Breed,
+        string Sex,
+        DateOnly BirthDate,
+        decimal Weight);
 }

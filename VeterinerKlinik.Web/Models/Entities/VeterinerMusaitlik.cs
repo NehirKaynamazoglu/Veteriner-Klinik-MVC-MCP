@@ -17,5 +17,7 @@ public class VeterinerMusaitlik
 
     public TimeOnly BitisSaati { get; set; }
 
+    public bool NobetciMi { get; set; }
+
     public bool AktifMi { get; set; } = true;
 }

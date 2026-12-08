@@ -1,0 +1,40 @@
+@model IReadOnlyList<VeterinerKlinik.Web.Models.Entities.AsiKaydi>
+@{
+    ViewData["Title"] = "Aşı Kayıtları";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Aşı Kayıtları</h1>
+            <p>@(User.IsInRole("Admin") ? "Tüm hastaların aşı geçmişi." : "Size ait hayvanların aşı geçmişi.")</p>
+        </div>
+        <a class="btn btn-primary" asp-action="AsiOlustur">Aşı Kaydı Ekle</a>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p class="empty-state">Aşı kaydı bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Hayvan</th><th>Sahip</th><th>Aşı</th><th>Uygulama</th><th>Sonraki doz</th><th>Veteriner</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var asi in Model)
+                    {
+                        <tr>
+                            <td><a asp-action="Detay" asp-route-id="@asi.EvcilHayvanId">@asi.EvcilHayvan.Ad</a></td>
+                            <td>@asi.EvcilHayvan.Sahip.Ad @asi.EvcilHayvan.Sahip.Soyad</td>
+                            <td>@asi.AsiAdi</td>
+                            <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                            <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            <td>@asi.Veteriner.AdSoyad</td>
+                            <td><a asp-action="AsiDuzenle" asp-route-id="@asi.Id">Düzenle</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

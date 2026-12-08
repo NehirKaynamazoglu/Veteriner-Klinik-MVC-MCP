@@ -877,6 +877,129 @@ body {
   box-shadow: 0 0 0 0.2rem rgb(118 82 168 / 16%);
 }
 
+.management-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--vk-border);
+  border-radius: 1rem;
+  background-color: var(--vk-surface);
+  box-shadow: 0 0.25rem 1rem rgb(54 35 75 / 5%);
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-heading h1,
+.management-page > h1 {
+  margin: 0;
+  color: var(--vk-primary-deep);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 730;
+}
+
+.page-heading p {
+  margin: 0.4rem 0 0;
+  color: var(--vk-muted);
+}
+
+.management-table {
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+
+.management-table th {
+  background-color: #f7f2fa;
+}
+
+.management-table a,
+.detail-list a {
+  color: var(--vk-primary-dark);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.form-page {
+  max-width: 720px;
+}
+
+.form-page > h1 {
+  margin-bottom: 1.5rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.field-validation,
+.validation-summary {
+  color: var(--vk-danger-text);
+  font-size: 0.875rem;
+}
+
+.validation-summary:empty {
+  display: none;
+}
+
+.validation-summary ul {
+  margin-bottom: 1rem;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.35fr) minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  max-width: 760px;
+  margin: 1.5rem 0;
+}
+
+.detail-list dt {
+  color: var(--vk-muted);
+  font-weight: 650;
+}
+
+.detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.empty-state {
+  padding: 1.25rem;
+  border: 1px dashed var(--vk-lilac);
+  border-radius: 0.75rem;
+  color: var(--vk-muted);
+  background-color: #fcfaff;
+}
+
+.section-title {
+  margin: 2rem 0 1rem;
+  color: var(--vk-primary-deep);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.schedule-form {
+  max-width: 680px;
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--vk-border);
+  border-radius: 0.75rem;
+  background-color: #fcfaff;
+}
+
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .durum-rozeti {
   display: inline-flex;
   align-items: center;
@@ -932,6 +1055,7 @@ footer {
     order: 3;
     width: 100%;
     justify-content: center;
+    flex-wrap: wrap;
     padding-top: 0.45rem;
     border-top: 1px solid var(--vk-border);
   }
@@ -967,6 +1091,24 @@ footer {
     gap: 0.75rem 1.1rem;
     padding-top: 0;
     border-top: 0;
+  }
+
+  .page-heading {
+    flex-direction: column;
+  }
+
+  .detail-list {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .detail-list dd {
+    margin-bottom: 0.75rem;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 
   .primary-nav a {

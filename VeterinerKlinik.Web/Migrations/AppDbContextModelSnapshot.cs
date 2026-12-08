@@ -519,6 +519,9 @@ namespace VeterinerKlinik.Web.Migrations
                     b.Property<int>("Gun")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("NobetciMi")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("VeterinerId")
                         .HasColumnType("integer");
 

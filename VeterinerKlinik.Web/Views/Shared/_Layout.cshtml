@@ -17,8 +17,24 @@
                 </a>
                 <ul class="primary-nav">
                     <li><a asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
-                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="hakkimizda">Hakkımızda</a></li>
-                    <li><a asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetlerimiz</a></li>
+                    <li><a asp-controller="Klinik" asp-action="Index">Klinik</a></li>
+                    <li><a asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
+                    <li><a asp-controller="Veteriner" asp-action="Index">Veterinerler</a></li>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li><a asp-controller="Kullanici" asp-action="Index">Kullanıcılar</a></li>
+                        <li><a asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlar</a></li>
+                        <li><a asp-controller="Randevu" asp-action="Index">Randevular</a></li>
+                    }
+                    else if (User.IsInRole("Veteriner"))
+                    {
+                        <li><a asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+                    }
+                    else if (User.IsInRole("Uye"))
+                    {
+                        <li><a asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlarım</a></li>
+                        <li><a asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+                    }
                 </ul>
                 <div class="account-nav">
                     @if (User.Identity?.IsAuthenticated == true)

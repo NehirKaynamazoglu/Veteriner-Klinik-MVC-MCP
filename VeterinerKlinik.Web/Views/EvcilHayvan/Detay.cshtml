@@ -1,0 +1,52 @@
+@model VeterinerKlinik.Web.Models.ViewModels.EvcilHayvanDetayViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvan Detayı";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>@Model.Hayvan.Ad</h1>
+            <p>@Model.Hayvan.Tur — @(Model.Hayvan.Irk ?? "Irk belirtilmemiş")</p>
+        </div>
+        <div class="button-group">
+            <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@Model.Hayvan.Id">Düzenle</a>
+            <a class="btn btn-primary" asp-action="AsiOlustur" asp-route-evcilHayvanId="@Model.Hayvan.Id">Aşı Kaydı Ekle</a>
+        </div>
+    </div>
+    <dl class="detail-list">
+        <dt>Sahip</dt><dd>@Model.Hayvan.Sahip.Ad @Model.Hayvan.Sahip.Soyad</dd>
+        <dt>Cinsiyet</dt><dd>@(Model.Hayvan.Cinsiyet ?? "Belirtilmemiş")</dd>
+        <dt>Doğum tarihi</dt><dd>@(Model.Hayvan.DogumTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş")</dd>
+        <dt>Kilo</dt><dd>@(Model.Hayvan.Kilo?.ToString("N2") ?? "Belirtilmemiş") kg</dd>
+        <dt>Notlar</dt><dd>@(Model.Hayvan.Notlar ?? "Not eklenmemiş.")</dd>
+    </dl>
+
+    <div class="page-heading">
+        <h2 class="section-title">Aşı kayıtları</h2>
+        <a asp-action="Asilar" asp-route-evcilHayvanId="@Model.Hayvan.Id">Tüm aşı kayıtlarını gör</a>
+    </div>
+    @if (Model.Hayvan.AsiKayitlari.Count == 0)
+    {
+        <p class="empty-state">Bu hayvan için aşı kaydı bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Aşı</th><th>Uygulama tarihi</th><th>Sonraki doz</th><th>Veteriner</th></tr></thead>
+                <tbody>
+                    @foreach (var asi in Model.Hayvan.AsiKayitlari.OrderByDescending(item => item.UygulamaTarihi))
+                    {
+                        <tr>
+                            <td>@asi.AsiAdi</td>
+                            <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                            <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş")</td>
+                            <td>@asi.Veteriner.AdSoyad</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

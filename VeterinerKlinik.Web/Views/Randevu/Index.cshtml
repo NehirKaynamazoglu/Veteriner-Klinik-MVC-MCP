@@ -1,0 +1,59 @@
+@model IReadOnlyList<VeterinerKlinik.Web.Models.Entities.Randevu>
+@{
+    ViewData["Title"] = "Randevular";
+}
+
+<section class="management-page">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    @if (TempData["Hata"] is string hata)
+    {
+        <p class="alert alert-warning" role="alert">@hata</p>
+    }
+    <div class="page-heading">
+        <div>
+            <h1>Randevular</h1>
+            <p>@(User.IsInRole("Admin") ? "Tüm randevu kayıtları." : "Yetkiniz dahilindeki randevular.")</p>
+        </div>
+        @if (User.IsInRole("Admin") || User.IsInRole("Uye"))
+        {
+            <a class="btn btn-primary" asp-action="Olustur">Randevu Oluştur</a>
+        }
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p class="empty-state">Randevu bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Tarih / Saat</th><th>Hayvan</th><th>Sahip</th><th>Veteriner</th><th>Hizmet</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var randevu in Model)
+                    {
+                        var statusText = randevu.Durum switch
+                        {
+                            VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Bekliyor => "Bekliyor",
+                            VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi => "Onaylandı",
+                            VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Reddedildi => "Reddedildi",
+                            VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Tamamlandi => "Tamamlandı",
+                            _ => "İptal edildi"
+                        };
+                        <tr>
+                            <td>@randevu.BaslangicZamani.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@randevu.EvcilHayvan.Ad</td>
+                            <td>@randevu.EvcilHayvan.Sahip.Ad @randevu.EvcilHayvan.Sahip.Soyad</td>
+                            <td>@randevu.Veteriner.AdSoyad</td>
+                            <td>@randevu.Hizmet.Ad</td>
+                            <td><span class="durum-rozeti durum-bilgi">@statusText</span></td>
+                            <td><a asp-action="Detay" asp-route-id="@randevu.Id">Detay</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

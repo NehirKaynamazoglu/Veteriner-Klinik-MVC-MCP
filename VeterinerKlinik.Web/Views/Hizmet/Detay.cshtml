@@ -1,0 +1,21 @@
+@model VeterinerKlinik.Web.Models.Entities.Hizmet
+@{
+    ViewData["Title"] = "Hizmet Detayı";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <h1>@Model.Ad</h1>
+        @if (User.IsInRole("Admin"))
+        {
+            <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
+        }
+    </div>
+    <dl class="detail-list">
+        <dt>Açıklama</dt><dd>@(Model.Aciklama ?? "Açıklama eklenmemiş.")</dd>
+        <dt>Süre</dt><dd>@Model.SureDakika dakika</dd>
+        <dt>Ücret</dt><dd>@Model.Ucret.ToString("N2") TL</dd>
+        <dt>Durum</dt><dd>@(Model.AktifMi ? "Aktif" : "Pasif")</dd>
+    </dl>
+    <a asp-action="Index">Hizmet listesine dön</a>
+</section>

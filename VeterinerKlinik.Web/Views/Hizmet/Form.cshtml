@@ -1,0 +1,40 @@
+@model VeterinerKlinik.Web.Models.ViewModels.HizmetFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Hizmet Ekle" : "Hizmet Düzenle";
+}
+
+<section class="management-page form-page">
+    <h1>@ViewData["Title"]</h1>
+    <form asp-action="Kaydet" method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Aciklama" class="form-label"></label>
+            <textarea asp-for="Aciklama" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Aciklama" class="field-validation"></span>
+        </div>
+        <div class="form-row">
+            <div class="mb-3">
+                <label asp-for="SureDakika" class="form-label"></label>
+                <input asp-for="SureDakika" class="form-control" />
+                <span asp-validation-for="SureDakika" class="field-validation"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Ucret" class="form-label"></label>
+                <input asp-for="Ucret" class="form-control" />
+                <span asp-validation-for="Ucret" class="field-validation"></span>
+            </div>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="AktifMi" class="form-check-input" />
+            <label asp-for="AktifMi" class="form-check-label"></label>
+        </div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
+    </form>
+</section>

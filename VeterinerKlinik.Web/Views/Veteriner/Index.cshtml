@@ -1,0 +1,41 @@
+@model IReadOnlyList<VeterinerKlinik.Web.Models.Entities.Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Veterinerler</h1>
+            <p>Veterinerlerimizin uzmanlık alanları ve bağlı oldukları klinikler.</p>
+        </div>
+        @if (User.IsInRole("Admin"))
+        {
+            <a class="btn btn-primary" asp-action="Olustur">Veteriner Ekle</a>
+        }
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p class="empty-state">Gösterilecek veteriner bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Veteriner</th><th>Uzmanlık</th><th>Klinik</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var veteriner in Model)
+                    {
+                        <tr>
+                            <td>@veteriner.AdSoyad</td>
+                            <td>@veteriner.UzmanlikAlani</td>
+                            <td>@veteriner.Klinik.Ad</td>
+                            <td><span class="durum-rozeti @(veteriner.AktifMi ? "durum-onaylandi" : "durum-bilgi")">@(veteriner.AktifMi ? "Aktif" : "Pasif")</span></td>
+                            <td><a asp-action="Detay" asp-route-id="@veteriner.Id">Detay</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

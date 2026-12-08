@@ -1,0 +1,59 @@
+@model VeterinerKlinik.Web.Models.ViewModels.RandevuDetayViewModel
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var randevu = Model.Randevu;
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Randevu Detayı</h1>
+            <p>@randevu.EvcilHayvan.Ad — @randevu.Hizmet.Ad</p>
+        </div>
+        <span class="durum-rozeti durum-bilgi">@randevu.Durum</span>
+    </div>
+    <dl class="detail-list">
+        <dt>Hayvan sahibi</dt><dd>@randevu.EvcilHayvan.Sahip.Ad @randevu.EvcilHayvan.Sahip.Soyad</dd>
+        <dt>Veteriner</dt><dd>@randevu.Veteriner.AdSoyad</dd>
+        <dt>Hizmet</dt><dd>@randevu.Hizmet.Ad (@randevu.Hizmet.SureDakika dakika)</dd>
+        <dt>Başlangıç</dt><dd>@randevu.BaslangicZamani.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+        <dt>Bitiş</dt><dd>@randevu.BitisZamani.ToLocalTime().ToString("HH:mm")</dd>
+        <dt>Ücret</dt><dd>@randevu.Ucret.ToString("N2") TL</dd>
+        <dt>Şikayet</dt><dd>@(randevu.Sikayet ?? "Belirtilmemiş")</dd>
+        <dt>Veteriner notu</dt><dd>@(randevu.VeterinerNotu ?? "Not eklenmemiş.")</dd>
+    </dl>
+
+    @if (Model.YoneticiMi || Model.VeterinerMi)
+    {
+        @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Bekliyor)
+        {
+            <div class="button-group">
+                <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post">
+                    <input type="hidden" name="yeniDurum" value="Onaylandi" />
+                    <button class="btn btn-primary" type="submit">Onayla</button>
+                </form>
+                <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post">
+                    <input type="hidden" name="yeniDurum" value="Reddedildi" />
+                    <button class="btn btn-soft" type="submit">Reddet</button>
+                </form>
+            </div>
+        }
+        @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi)
+        {
+            <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post" class="button-group">
+                <input type="hidden" name="yeniDurum" value="Tamamlandi" />
+                <button class="btn btn-primary" type="submit">Tamamlandı olarak işaretle</button>
+            </form>
+        }
+    }
+    @if ((Model.YoneticiMi || Model.VeterinerMi || User.IsInRole("Uye"))
+         && randevu.Durum is VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Bekliyor
+             or VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi)
+    {
+        <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post" class="button-group">
+            <input type="hidden" name="yeniDurum" value="IptalEdildi" />
+            <button class="btn btn-soft" type="submit">Randevuyu iptal et</button>
+        </form>
+    }
+    <p class="mt-3"><a asp-action="Index">Randevu listesine dön</a></p>
+</section>

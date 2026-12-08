@@ -1,0 +1,69 @@
+@model VeterinerKlinik.Web.Models.ViewModels.VeterinerMusaitlikFormViewModel
+@{
+    ViewData["Title"] = "Müsaitlik Yönetimi";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Müsaitlik Yönetimi</h1>
+            <p>@Model.VeterinerAdi — standart mesai 09:00-18:00 arasındadır.</p>
+        </div>
+    </div>
+    <form asp-action="MusaitlikEkle" asp-route-id="@Model.VeterinerId" method="post" class="schedule-form">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="mb-3">
+            <label asp-for="Gun" class="form-label"></label>
+            <select asp-for="Gun" asp-items="Model.GunSecenekleri" class="form-select"></select>
+            <span asp-validation-for="Gun" class="field-validation"></span>
+        </div>
+        <div class="form-row">
+            <div class="mb-3">
+                <label asp-for="BaslangicSaati" class="form-label"></label>
+                <input asp-for="BaslangicSaati" type="time" class="form-control" />
+                <span asp-validation-for="BaslangicSaati" class="field-validation"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="BitisSaati" class="form-label"></label>
+                <input asp-for="BitisSaati" type="time" class="form-control" />
+                <span asp-validation-for="BitisSaati" class="field-validation"></span>
+            </div>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="NobetciMi" class="form-check-input" />
+            <label asp-for="NobetciMi" class="form-check-label"></label>
+        </div>
+        <button type="submit" class="btn btn-primary">Müsaitlik Ekle</button>
+        <a asp-action="Detay" asp-route-id="@Model.VeterinerId" class="btn btn-soft">Veteriner detayına dön</a>
+    </form>
+
+    <h2 class="section-title">Kayıtlı saatler</h2>
+    @if (Model.Kayitlar.Count == 0)
+    {
+        <p class="empty-state">Henüz müsaitlik girilmemiş.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Gün</th><th>Saat</th><th>Nöbet</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var saat in Model.Kayitlar)
+                    {
+                        <tr>
+                            <td>@System.Globalization.CultureInfo.GetCultureInfo("tr-TR").DateTimeFormat.GetDayName(saat.Gun)</td>
+                            <td>@saat.BaslangicSaati.ToString("HH:mm") - @saat.BitisSaati.ToString("HH:mm")</td>
+                            <td>@(saat.NobetciMi ? "Nöbetçi" : "Normal mesai")</td>
+                            <td>
+                                <form asp-action="MusaitlikPasifeAl" asp-route-id="@Model.VeterinerId" method="post">
+                                    <input type="hidden" name="musaitlikId" value="@saat.Id" />
+                                    <button type="submit" class="btn btn-sm btn-soft">Kaldır</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

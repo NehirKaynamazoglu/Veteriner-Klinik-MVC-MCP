@@ -1,0 +1,45 @@
+@model VeterinerKlinik.Web.Models.ViewModels.KlinikFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Klinik Ekle" : "Klinik Düzenle";
+}
+
+<section class="management-page form-page">
+    <h1>@ViewData["Title"]</h1>
+    <form asp-action="Kaydet" method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Adres" class="form-label"></label>
+            <input asp-for="Adres" class="form-control" />
+            <span asp-validation-for="Adres" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Telefon" class="form-label"></label>
+            <input asp-for="Telefon" class="form-control" />
+            <span asp-validation-for="Telefon" class="field-validation"></span>
+        </div>
+        <div class="form-row">
+            <div class="mb-3">
+                <label asp-for="AcilisSaati" class="form-label"></label>
+                <input asp-for="AcilisSaati" type="time" class="form-control" />
+                <span asp-validation-for="AcilisSaati" class="field-validation"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="KapanisSaati" class="form-label"></label>
+                <input asp-for="KapanisSaati" type="time" class="form-control" />
+                <span asp-validation-for="KapanisSaati" class="field-validation"></span>
+            </div>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="AktifMi" class="form-check-input" />
+            <label asp-for="AktifMi" class="form-check-label"></label>
+        </div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
+    </form>
+</section>

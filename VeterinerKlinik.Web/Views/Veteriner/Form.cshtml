@@ -1,0 +1,43 @@
+@model VeterinerKlinik.Web.Models.ViewModels.VeterinerFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Veteriner Ekle" : "Veteriner Düzenle";
+}
+
+<section class="management-page form-page">
+    <h1>@ViewData["Title"]</h1>
+    <form asp-action="Kaydet" method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="AdSoyad" class="form-label"></label>
+            <input asp-for="AdSoyad" class="form-control" />
+            <span asp-validation-for="AdSoyad" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="UzmanlikAlani" class="form-label"></label>
+            <input asp-for="UzmanlikAlani" class="form-control" />
+            <span asp-validation-for="UzmanlikAlani" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Biyografi" class="form-label"></label>
+            <textarea asp-for="Biyografi" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Biyografi" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="KlinikId" class="form-label"></label>
+            <select asp-for="KlinikId" asp-items="Model.Klinikler" class="form-select"><option value="">Klinik seçiniz</option></select>
+            <span asp-validation-for="KlinikId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="UygulamaKullanicisiId" class="form-label"></label>
+            <select asp-for="UygulamaKullanicisiId" asp-items="Model.VeterinerHesaplari" class="form-select"><option value="">Hesap seçiniz</option></select>
+            <span asp-validation-for="UygulamaKullanicisiId" class="field-validation"></span>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="AktifMi" class="form-check-input" />
+            <label asp-for="AktifMi" class="form-check-label"></label>
+        </div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
+    </form>
+</section>

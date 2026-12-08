@@ -1,0 +1,46 @@
+@model VeterinerKlinik.Web.Models.ViewModels.AsiKaydiFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Aşı Kaydı Ekle" : "Aşı Kaydı Düzenle";
+}
+
+<section class="management-page form-page">
+    <h1>@ViewData["Title"]</h1>
+    <form asp-action="AsiKaydet" method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="EvcilHayvanId" class="form-label"></label>
+            <select asp-for="EvcilHayvanId" asp-items="Model.EvcilHayvanlar" class="form-select"><option value="">Hayvan seçiniz</option></select>
+            <span asp-validation-for="EvcilHayvanId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="AsiAdi" class="form-label"></label>
+            <input asp-for="AsiAdi" class="form-control" />
+            <span asp-validation-for="AsiAdi" class="field-validation"></span>
+        </div>
+        <div class="form-row">
+            <div class="mb-3">
+                <label asp-for="UygulamaTarihi" class="form-label"></label>
+                <input asp-for="UygulamaTarihi" type="date" class="form-control" />
+                <span asp-validation-for="UygulamaTarihi" class="field-validation"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="SonrakiDozTarihi" class="form-label"></label>
+                <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+                <span asp-validation-for="SonrakiDozTarihi" class="field-validation"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="VeterinerId" class="form-label"></label>
+            <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select"><option value="">Veteriner seçiniz</option></select>
+            <span asp-validation-for="VeterinerId" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Not" class="form-label"></label>
+            <textarea asp-for="Not" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Not" class="field-validation"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Asilar" class="btn btn-soft">Vazgeç</a>
+    </form>
+</section>
