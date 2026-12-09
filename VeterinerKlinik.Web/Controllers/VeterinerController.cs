@@ -12,9 +12,19 @@ public class VeterinerController(
     IVeterinerServisi veterinerServisi,
     IKlinikServisi klinikServisi) : Controller
 {
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? arama)
     {
         var veterinerler = await veterinerServisi.ListeleAsync(!User.IsInRole("Admin"));
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            veterinerler = veterinerler.Where(veteriner =>
+                veteriner.AdSoyad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || veteriner.UzmanlikAlani.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || (veteriner.UygulamaKullanicisi.Email?.Contains(
+                    arama, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+        }
+
+        ViewData["Arama"] = arama;
         return View(veterinerler);
     }
 
@@ -102,6 +112,24 @@ public class VeterinerController(
             await FormSecenekleriniDoldurAsync(model, model.UygulamaKullanicisiId);
             return View("Form", model);
         }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Sil(int id)
+    {
+        try
+        {
+            await veterinerServisi.SilAsync(id);
+            TempData["Bilgi"] = "Veteriner profili silindi.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Hata"] = exception.Message;
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 
     [Authorize(Roles = "Admin,Veteriner")]

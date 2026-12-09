@@ -4,11 +4,25 @@
 }
 
 <section class="management-page">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    @if (TempData["Hata"] is string hata)
+    {
+        <p class="alert alert-warning" role="alert">@hata</p>
+    }
     <div class="page-heading">
         <div>
             <h1>Hizmetler</h1>
             <p>Kliniğimizde sunulan hizmetler, süreleri ve ücretleri.</p>
         </div>
+        <form asp-action="Index" method="get" class="search-bar">
+            <label class="visually-hidden" for="arama">Hizmet ara</label>
+            <input id="arama" name="arama" value="@(ViewData["Arama"])" class="form-control" placeholder="Hizmet adı veya açıklama ara" />
+            <button type="submit" class="btn btn-soft">Ara</button>
+            <a asp-action="Index" class="btn btn-soft">Temizle</a>
+        </form>
         @if (User.IsInRole("Admin"))
         {
             <a class="btn btn-primary" asp-action="Olustur">Hizmet Ekle</a>
@@ -22,7 +36,7 @@
     {
         <div class="table-responsive">
             <table class="table management-table">
-                <thead><tr><th>Hizmet</th><th>Süre</th><th>Ücret</th><th>Durum</th><th></th></tr></thead>
+                <thead><tr><th>Hizmet</th><th>Süre</th><th>Ücret</th><th>Durum</th><th>İşlemler</th></tr></thead>
                 <tbody>
                     @foreach (var hizmet in Model)
                     {
@@ -31,7 +45,19 @@
                             <td>@hizmet.SureDakika dakika</td>
                             <td>@hizmet.Ucret.ToString("N2") TL</td>
                             <td><span class="durum-rozeti @(hizmet.AktifMi ? "durum-onaylandi" : "durum-bilgi")">@(hizmet.AktifMi ? "Aktif" : "Pasif")</span></td>
-                            <td><a asp-action="Detay" asp-route-id="@hizmet.Id">Detay</a></td>
+                            <td>
+                                <div class="button-group">
+                                    <a class="btn btn-soft" asp-action="Detay" asp-route-id="@hizmet.Id">Detay</a>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@hizmet.Id">Düzenle</a>
+                                        <form asp-action="Sil" method="post">
+                                            <input type="hidden" name="id" value="@hizmet.Id" />
+                                            <button type="submit" class="btn btn-danger-soft">Sil</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>

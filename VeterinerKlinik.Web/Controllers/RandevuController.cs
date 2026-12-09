@@ -15,9 +15,22 @@ public class RandevuController(
     IVeterinerServisi veterinerServisi,
     IHizmetServisi hizmetServisi) : Controller
 {
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? arama)
     {
-        return View(await randevuServisi.ListeleAsync(KullaniciId, AktifRol));
+        var randevular = await randevuServisi.ListeleAsync(KullaniciId, AktifRol);
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            randevular = randevular.Where(randevu =>
+                randevu.EvcilHayvan.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || randevu.EvcilHayvan.Sahip.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || randevu.EvcilHayvan.Sahip.Soyad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || randevu.Veteriner.AdSoyad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || randevu.Hizmet.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || randevu.Durum.ToString().Contains(arama, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        ViewData["Arama"] = arama;
+        return View(randevular);
     }
 
     public async Task<IActionResult> Detay(int id)
@@ -81,6 +94,24 @@ public class RandevuController(
         TempData[success ? "Bilgi" : "Hata"] = success
             ? "Randevu durumu güncellendi."
             : "Bu randevuda seçilen durum değişikliğine izin verilmiyor.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = KullaniciRolleri.Admin)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        try
+        {
+            await randevuServisi.SilAsync(id);
+            TempData["Bilgi"] = "Randevu silindi.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Hata"] = exception.Message;
+        }
+
         return RedirectToAction(nameof(Index));
     }
 

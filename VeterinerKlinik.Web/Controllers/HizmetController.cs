@@ -8,9 +8,17 @@ namespace VeterinerKlinik.Web.Controllers;
 
 public class HizmetController(IHizmetServisi hizmetServisi) : Controller
 {
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? arama)
     {
         var hizmetler = await hizmetServisi.ListeleAsync(!User.IsInRole("Admin"));
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            hizmetler = hizmetler.Where(hizmet =>
+                hizmet.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || (hizmet.Aciklama?.Contains(arama, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+        }
+
+        ViewData["Arama"] = arama;
         return View(hizmetler);
     }
 
@@ -74,5 +82,23 @@ public class HizmetController(IHizmetServisi hizmetServisi) : Controller
             ModelState.AddModelError(string.Empty, exception.Message);
             return View("Form", model);
         }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Sil(int id)
+    {
+        try
+        {
+            await hizmetServisi.SilAsync(id);
+            TempData["Bilgi"] = "Hizmet silindi.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Hata"] = exception.Message;
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 }

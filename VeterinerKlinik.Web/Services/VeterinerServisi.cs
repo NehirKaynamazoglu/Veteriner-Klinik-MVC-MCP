@@ -13,6 +13,7 @@ public class VeterinerServisi(
     public async Task<IReadOnlyList<Veteriner>> ListeleAsync(bool aktifler) =>
         await dbContext.Veterinerler.AsNoTracking()
             .Include(item => item.Klinik)
+            .Include(item => item.UygulamaKullanicisi)
             .Where(item => !aktifler || item.AktifMi)
             .OrderBy(item => item.AdSoyad)
             .ToListAsync();
@@ -72,6 +73,23 @@ public class VeterinerServisi(
 
         await dbContext.SaveChangesAsync();
         return veteriner;
+    }
+
+    public async Task SilAsync(int id)
+    {
+        var veteriner = await dbContext.Veterinerler.FirstOrDefaultAsync(item => item.Id == id)
+            ?? throw new InvalidOperationException("Veteriner bulunamadı.");
+        if (await dbContext.Randevular.AnyAsync(item => item.VeterinerId == id)
+            || await dbContext.AsiKayitlari.AnyAsync(item => item.VeterinerId == id)
+            || await dbContext.VeterinerHizmetler.AnyAsync(item => item.VeterinerId == id)
+            || await dbContext.VeterinerMusaitlikleri.AnyAsync(item => item.VeterinerId == id))
+        {
+            throw new InvalidOperationException(
+                "Bu veterinere bağlı randevu, aşı kaydı, hizmet veya müsaitlik bulunduğundan profil silinemez.");
+        }
+
+        dbContext.Veterinerler.Remove(veteriner);
+        await dbContext.SaveChangesAsync();
     }
 
     public async Task<IReadOnlyList<VeterinerMusaitlik>> MusaitlikleriListeleAsync(int veterinerId) =>

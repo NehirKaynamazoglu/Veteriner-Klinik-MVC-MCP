@@ -12,10 +12,22 @@ namespace VeterinerKlinik.Web.Controllers;
 [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Uye)]
 public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Controller
 {
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? arama)
     {
         var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
-        return View(await evcilHayvanServisi.HayvanlariListeleAsync(sahipId));
+        var hayvanlar = await evcilHayvanServisi.HayvanlariListeleAsync(sahipId);
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            hayvanlar = hayvanlar.Where(hayvan =>
+                hayvan.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || hayvan.Tur.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || (hayvan.Irk?.Contains(arama, StringComparison.OrdinalIgnoreCase) ?? false)
+                || hayvan.Sahip.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
+                || hayvan.Sahip.Soyad.Contains(arama, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        ViewData["Arama"] = arama;
+        return View(hayvanlar);
     }
 
     public async Task<IActionResult> Detay(int id)
@@ -95,6 +107,24 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
             ModelState.AddModelError(string.Empty, "Hayvan kaydı kaydedilemedi. Sahip seçimini ve kayıt yetkinizi kontrol edin.");
             await SahipSecenekleriniDoldurAsync(model);
             return View("Form", model);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        try
+        {
+            await evcilHayvanServisi.SilAsync(id, sahipId);
+            TempData["Bilgi"] = "Evcil hayvan kaydı silindi.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Hata"] = exception.Message;
         }
 
         return RedirectToAction(nameof(Index));

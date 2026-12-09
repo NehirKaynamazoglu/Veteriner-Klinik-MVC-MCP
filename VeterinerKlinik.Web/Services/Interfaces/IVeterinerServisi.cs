@@ -10,6 +10,7 @@ public interface IVeterinerServisi
     Task<Veteriner?> YetkiliVeterineriGetirAsync(int veterinerId, string? kullaniciId, bool yoneticiMi);
     Task<IReadOnlyList<UygulamaKullanicisi>> VeterinerHesaplariniListeleAsync(string? mevcutHesapId = null);
     Task<Veteriner> KaydetAsync(Veteriner veteriner);
+    Task SilAsync(int id);
     Task<IReadOnlyList<VeterinerMusaitlik>> MusaitlikleriListeleAsync(int veterinerId);
     Task<bool> MusaitlikEkleAsync(VeterinerMusaitlik musaitlik);
     Task<bool> MusaitlikPasifeAlAsync(int musaitlikId, int veterinerId);

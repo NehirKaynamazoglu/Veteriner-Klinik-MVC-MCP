@@ -35,4 +35,19 @@ public class HizmetServisi(AppDbContext dbContext) : IHizmetServisi
         await dbContext.SaveChangesAsync();
         return hizmet;
     }
+
+    public async Task SilAsync(int id)
+    {
+        var hizmet = await dbContext.Hizmetler.FirstOrDefaultAsync(item => item.Id == id)
+            ?? throw new InvalidOperationException("Hizmet bulunamadı.");
+        if (await dbContext.Randevular.AnyAsync(item => item.HizmetId == id)
+            || await dbContext.VeterinerHizmetler.AnyAsync(item => item.HizmetId == id))
+        {
+            throw new InvalidOperationException(
+                "Bu hizmet randevularda veya veteriner hizmetlerinde kullanıldığı için silinemez.");
+        }
+
+        dbContext.Hizmetler.Remove(hizmet);
+        await dbContext.SaveChangesAsync();
+    }
 }

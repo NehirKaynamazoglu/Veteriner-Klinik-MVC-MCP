@@ -126,6 +126,14 @@ public class RandevuServisi(
         return true;
     }
 
+    public async Task SilAsync(int id)
+    {
+        var randevu = await dbContext.Randevular.FirstOrDefaultAsync(item => item.Id == id)
+            ?? throw new InvalidOperationException("Randevu bulunamadı.");
+        dbContext.Randevular.Remove(randevu);
+        await dbContext.SaveChangesAsync();
+    }
+
     private IQueryable<Randevu> RandevuSorgusu() =>
         dbContext.Randevular.AsNoTracking()
             .Include(item => item.EvcilHayvan)

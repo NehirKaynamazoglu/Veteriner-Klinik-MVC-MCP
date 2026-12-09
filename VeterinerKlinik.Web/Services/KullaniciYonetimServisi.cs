@@ -55,6 +55,50 @@ public class KullaniciYonetimServisi(
         return ToKayit(user, role, veterinarian);
     }
 
+    public async Task OlusturAsync(
+        string ad,
+        string soyad,
+        string eposta,
+        string? telefon,
+        string rol,
+        string geciciParola,
+        int? klinikId,
+        string? uzmanlikAlani)
+    {
+        await RolVeVeterinerBilgileriniDogrulaAsync(rol, klinikId, uzmanlikAlani);
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        var user = new UygulamaKullanicisi
+        {
+            Ad = ad.Trim(),
+            Soyad = soyad.Trim(),
+            Email = eposta.Trim(),
+            UserName = eposta.Trim(),
+            PhoneNumber = string.IsNullOrWhiteSpace(telefon) ? null : telefon.Trim()
+        };
+        EnsureSucceeded(
+            await userManager.CreateAsync(user, geciciParola),
+            "Kullanıcı oluşturulamadı.");
+        EnsureSucceeded(
+            await userManager.AddToRoleAsync(user, rol),
+            "Kullanıcı rolü atanamadı.");
+
+        if (rol == KullaniciRolleri.Veteriner)
+        {
+            dbContext.Veterinerler.Add(new Veteriner
+            {
+                UygulamaKullanicisiId = user.Id,
+                AdSoyad = $"{user.Ad} {user.Soyad}",
+                UzmanlikAlani = uzmanlikAlani!.Trim(),
+                KlinikId = klinikId!.Value,
+                AktifMi = true
+            });
+            await dbContext.SaveChangesAsync();
+        }
+
+        await transaction.CommitAsync();
+    }
+
     public async Task KaydetAsync(
         string id,
         string ad,
@@ -65,20 +109,7 @@ public class KullaniciYonetimServisi(
         int? klinikId,
         string? uzmanlikAlani)
     {
-        if (!AllowedRoles.Contains(rol, StringComparer.Ordinal) || !await roleManager.RoleExistsAsync(rol))
-        {
-            throw new InvalidOperationException("Geçerli bir kullanıcı rolü seçiniz.");
-        }
-
-        if (rol == KullaniciRolleri.Veteriner)
-        {
-            var validClinic = klinikId.HasValue
-                && await dbContext.Klinikler.AnyAsync(item => item.Id == klinikId && item.AktifMi);
-            if (!validClinic || string.IsNullOrWhiteSpace(uzmanlikAlani))
-            {
-                throw new InvalidOperationException("Veteriner rolü için aktif klinik ve uzmanlık alanı gereklidir.");
-            }
-        }
+        await RolVeVeterinerBilgileriniDogrulaAsync(rol, klinikId, uzmanlikAlani);
 
         var user = await userManager.FindByIdAsync(id)
             ?? throw new InvalidOperationException("Kullanıcı bulunamadı.");
@@ -127,6 +158,34 @@ public class KullaniciYonetimServisi(
         await transaction.CommitAsync();
     }
 
+    public async Task SilAsync(string id, string aktifKullaniciId)
+    {
+        if (id == aktifKullaniciId)
+        {
+            throw new InvalidOperationException("Aktif oturumdaki yönetici hesabı silinemez.");
+        }
+
+        var user = await userManager.FindByIdAsync(id)
+            ?? throw new InvalidOperationException("Kullanıcı bulunamadı.");
+        if (await userManager.IsInRoleAsync(user, KullaniciRolleri.Admin))
+        {
+            var admins = await userManager.GetUsersInRoleAsync(KullaniciRolleri.Admin);
+            if (admins.Count <= 1)
+            {
+                throw new InvalidOperationException("Sistemdeki son yönetici hesabı silinemez.");
+            }
+        }
+
+        if (await dbContext.EvcilHayvanlar.AnyAsync(item => item.SahipId == id)
+            || await dbContext.Veterinerler.AnyAsync(item => item.UygulamaKullanicisiId == id))
+        {
+            throw new InvalidOperationException(
+                "Bu kullanıcıya bağlı evcil hayvan veya veteriner profili bulunduğundan hesap silinemez.");
+        }
+
+        EnsureSucceeded(await userManager.DeleteAsync(user), "Kullanıcı silinemedi.");
+    }
+
     private static KullaniciYonetimKaydi ToKayit(
         UygulamaKullanicisi user,
         string role,
@@ -147,6 +206,27 @@ public class KullaniciYonetimServisi(
         {
             throw new InvalidOperationException(
                 $"{message} {string.Join("; ", result.Errors.Select(error => error.Description))}");
+        }
+    }
+
+    private async Task RolVeVeterinerBilgileriniDogrulaAsync(
+        string rol,
+        int? klinikId,
+        string? uzmanlikAlani)
+    {
+        if (!AllowedRoles.Contains(rol, StringComparer.Ordinal) || !await roleManager.RoleExistsAsync(rol))
+        {
+            throw new InvalidOperationException("Geçerli bir kullanıcı rolü seçiniz.");
+        }
+
+        if (rol == KullaniciRolleri.Veteriner)
+        {
+            var validClinic = klinikId.HasValue
+                && await dbContext.Klinikler.AnyAsync(item => item.Id == klinikId && item.AktifMi);
+            if (!validClinic || string.IsNullOrWhiteSpace(uzmanlikAlani))
+            {
+                throw new InvalidOperationException("Veteriner rolü için aktif klinik ve uzmanlık alanı gereklidir.");
+            }
         }
     }
 }

@@ -20,4 +20,5 @@ public interface IRandevuServisi
         RandevuDurumu yeniDurum,
         string kullaniciId,
         string rol);
+    Task SilAsync(int id);
 }

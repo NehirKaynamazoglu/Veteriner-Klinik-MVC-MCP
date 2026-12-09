@@ -303,6 +303,32 @@ body {
   background-color: #fff;
 }
 
+.btn-danger-soft {
+  border: 1px solid #e8c2ca;
+  color: var(--vk-danger-text);
+  background-color: var(--vk-danger-bg);
+}
+
+.btn-danger-soft:hover,
+.btn-danger-soft:focus-visible {
+  border-color: var(--vk-danger-text);
+  color: #fff;
+  background-color: var(--vk-danger-text);
+}
+
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+}
+
+.search-bar .form-control {
+  flex: 1 1 16rem;
+  max-width: 32rem;
+}
+
 .hero-hours {
   display: flex;
   width: fit-content;
@@ -998,6 +1024,10 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.button-group form {
+  margin: 0;
 }
 
 .durum-rozeti {

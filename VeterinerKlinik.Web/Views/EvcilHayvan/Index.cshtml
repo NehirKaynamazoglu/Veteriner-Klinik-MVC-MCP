@@ -4,11 +4,25 @@
 }
 
 <section class="management-page">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    @if (TempData["Hata"] is string hata)
+    {
+        <p class="alert alert-warning" role="alert">@hata</p>
+    }
     <div class="page-heading">
         <div>
             <h1>Evcil Hayvanlar</h1>
             <p>@(User.IsInRole("Admin") ? "Tüm hasta kayıtları." : "Size ait evcil hayvan kayıtları.")</p>
         </div>
+        <form asp-action="Index" method="get" class="search-bar">
+            <label class="visually-hidden" for="arama">Evcil hayvan ara</label>
+            <input id="arama" name="arama" value="@(ViewData["Arama"])" class="form-control" placeholder="Hayvan, tür, ırk veya sahip ara" />
+            <button type="submit" class="btn btn-soft">Ara</button>
+            <a asp-action="Index" class="btn btn-soft">Temizle</a>
+        </form>
         <div class="button-group">
             <a class="btn btn-soft" asp-action="Asilar">Aşı Kayıtları</a>
             <a class="btn btn-primary" asp-action="Olustur">Hayvan Ekle</a>
@@ -22,7 +36,7 @@
     {
         <div class="table-responsive">
             <table class="table management-table">
-                <thead><tr><th>Hayvan</th><th>Tür / Irk</th><th>Sahip</th><th>Doğum tarihi</th><th>Aşı sayısı</th><th></th></tr></thead>
+                <thead><tr><th>Hayvan</th><th>Tür / Irk</th><th>Sahip</th><th>Doğum tarihi</th><th>Aşı sayısı</th><th>İşlemler</th></tr></thead>
                 <tbody>
                     @foreach (var hayvan in Model)
                     {
@@ -32,7 +46,16 @@
                             <td>@hayvan.Sahip.Ad @hayvan.Sahip.Soyad</td>
                             <td>@(hayvan.DogumTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş")</td>
                             <td>@hayvan.AsiKayitlari.Count</td>
-                            <td><a asp-action="Detay" asp-route-id="@hayvan.Id">Detay</a></td>
+                            <td>
+                                <div class="button-group">
+                                    <a class="btn btn-soft" asp-action="Detay" asp-route-id="@hayvan.Id">Detay</a>
+                                    <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@hayvan.Id">Düzenle</a>
+                                    <form asp-action="Sil" method="post">
+                                        <input type="hidden" name="id" value="@hayvan.Id" />
+                                        <button type="submit" class="btn btn-danger-soft">Sil</button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>

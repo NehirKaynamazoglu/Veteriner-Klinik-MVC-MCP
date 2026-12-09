@@ -6,8 +6,7 @@ namespace VeterinerKlinik.Web.Models.ViewModels;
 
 public class KullaniciYonetimFormViewModel : IValidatableObject
 {
-    [Required]
-    public string Id { get; set; } = string.Empty;
+    public string? Id { get; set; }
 
     [Required(ErrorMessage = "Ad zorunludur.")]
     [StringLength(100)]
@@ -41,12 +40,21 @@ public class KullaniciYonetimFormViewModel : IValidatableObject
     [Display(Name = "Uzmanlık alanı")]
     public string? UzmanlikAlani { get; set; }
 
+    [StringLength(100)]
+    [Display(Name = "Geçici parola")]
+    public string? GeciciParola { get; set; }
+
     public List<SelectListItem> Roller { get; set; } = [];
 
     public List<SelectListItem> Klinikler { get; set; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (string.IsNullOrWhiteSpace(Id) && string.IsNullOrWhiteSpace(GeciciParola))
+        {
+            yield return new ValidationResult("Yeni kullanıcı için geçici parola zorunludur.", [nameof(GeciciParola)]);
+        }
+
         if (Rol == KullaniciRolleri.Veteriner && !KlinikId.HasValue)
         {
             yield return new ValidationResult("Veteriner rolü için klinik seçiniz.", [nameof(KlinikId)]);

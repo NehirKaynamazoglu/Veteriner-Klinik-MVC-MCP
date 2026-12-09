@@ -35,4 +35,17 @@ public class KlinikServisi(AppDbContext dbContext) : IKlinikServisi
         await dbContext.SaveChangesAsync();
         return klinik;
     }
+
+    public async Task SilAsync(int id)
+    {
+        var klinik = await dbContext.Klinikler.FirstOrDefaultAsync(item => item.Id == id)
+            ?? throw new InvalidOperationException("Klinik bulunamadı.");
+        if (await dbContext.Veterinerler.AnyAsync(item => item.KlinikId == id))
+        {
+            throw new InvalidOperationException("Bu kliniğe bağlı veteriner bulunduğundan klinik silinemez.");
+        }
+
+        dbContext.Klinikler.Remove(klinik);
+        await dbContext.SaveChangesAsync();
+    }
 }

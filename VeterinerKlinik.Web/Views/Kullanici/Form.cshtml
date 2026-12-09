@@ -1,14 +1,18 @@
 @model VeterinerKlinik.Web.Models.ViewModels.KullaniciYonetimFormViewModel
 @{
-    ViewData["Title"] = "Kullanıcı Düzenle";
+    var yeniKayit = string.IsNullOrWhiteSpace(Model.Id);
+    ViewData["Title"] = yeniKayit ? "Kullanıcı Ekle" : "Kullanıcı Düzenle";
 }
 
 <section class="management-page form-page">
-    <h1>Kullanıcı Düzenle</h1>
+    <h1>@ViewData["Title"]</h1>
     <p class="text-muted">Veteriner rolü seçildiğinde klinik ve uzmanlık bilgileriyle veteriner profili oluşturulur veya güncellenir.</p>
-    <form asp-action="Kaydet" method="post">
+    <form asp-action="@(yeniKayit ? "Olustur" : "Kaydet")" method="post">
         <div asp-validation-summary="All" class="validation-summary"></div>
-        <input asp-for="Id" type="hidden" />
+        @if (!yeniKayit)
+        {
+            <input asp-for="Id" type="hidden" />
+        }
         <div class="mb-3">
             <label asp-for="Ad" class="form-label"></label>
             <input asp-for="Ad" class="form-control" />
@@ -29,6 +33,14 @@
             <input asp-for="Telefon" class="form-control" />
             <span asp-validation-for="Telefon" class="field-validation"></span>
         </div>
+        @if (yeniKayit)
+        {
+            <div class="mb-3">
+                <label asp-for="GeciciParola" class="form-label"></label>
+                <input asp-for="GeciciParola" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="GeciciParola" class="field-validation"></span>
+            </div>
+        }
         <div class="mb-3">
             <label asp-for="Rol" class="form-label"></label>
             <select asp-for="Rol" asp-items="Model.Roller" class="form-select"></select>

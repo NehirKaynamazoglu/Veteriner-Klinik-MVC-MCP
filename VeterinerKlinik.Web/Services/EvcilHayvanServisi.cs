@@ -68,6 +68,22 @@ public class EvcilHayvanServisi(
         return true;
     }
 
+    public async Task SilAsync(int id, string? sahipId)
+    {
+        var hayvan = await dbContext.EvcilHayvanlar.FirstOrDefaultAsync(item =>
+            item.Id == id && (sahipId == null || item.SahipId == sahipId))
+            ?? throw new InvalidOperationException("Evcil hayvan bulunamadı veya bu kaydı silme yetkiniz yok.");
+        if (await dbContext.Randevular.AnyAsync(item => item.EvcilHayvanId == id)
+            || await dbContext.AsiKayitlari.AnyAsync(item => item.EvcilHayvanId == id))
+        {
+            throw new InvalidOperationException(
+                "Bu hayvana bağlı randevu veya aşı kaydı bulunduğundan hayvan silinemez.");
+        }
+
+        dbContext.EvcilHayvanlar.Remove(hayvan);
+        await dbContext.SaveChangesAsync();
+    }
+
     public async Task<IReadOnlyList<AsiKaydi>> AsilariListeleAsync(string? sahipId, int? evcilHayvanId = null) =>
         await dbContext.AsiKayitlari.AsNoTracking()
             .Include(item => item.EvcilHayvan)

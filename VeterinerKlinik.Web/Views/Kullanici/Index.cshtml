@@ -4,22 +4,37 @@
 }
 
 <section class="management-page">
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    @if (TempData["Hata"] is string hata)
+    {
+        <p class="alert alert-warning" role="alert">@hata</p>
+    }
     <div class="page-heading">
         <div>
             <h1>Kullanıcı Yönetimi</h1>
             <p>Kullanıcı bilgilerini, rollerini ve veteriner profillerini yönetin.</p>
         </div>
+        <a class="btn btn-primary" asp-action="Olustur">Kullanıcı Ekle</a>
     </div>
+    <form asp-action="Index" method="get" class="search-bar">
+        <label class="visually-hidden" for="arama">Kullanıcı ara</label>
+        <input id="arama" name="arama" value="@(ViewData["Arama"])" class="form-control" placeholder="Ad, soyad veya e-posta ara" />
+        <button type="submit" class="btn btn-soft">Ara</button>
+        <a asp-action="Index" class="btn btn-soft">Temizle</a>
+    </form>
     @if (Model.Count == 0)
     {
-        <p class="empty-state">Kayıtlı kullanıcı bulunmuyor.</p>
+        <p class="empty-state">Arama ölçütüne uygun kullanıcı bulunmuyor.</p>
     }
     else
     {
         <div class="table-responsive">
             <table class="table management-table">
                 <thead>
-                    <tr><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Rol</th><th>Veteriner profili</th><th></th></tr>
+                    <tr><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Rol</th><th>Veteriner profili</th><th>İşlemler</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var user in Model)
@@ -30,7 +45,18 @@
                             <td>@(user.Telefon ?? "—")</td>
                             <td><span class="durum-rozeti durum-bilgi">@user.Rol</span></td>
                             <td>@(user.UzmanlikAlani is not null ? user.UzmanlikAlani : "—")</td>
-                            <td><a asp-action="Duzenle" asp-route-id="@user.Id">Düzenle</a></td>
+                            <td>
+                                <div class="button-group">
+                                    <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@user.Id">Düzenle</a>
+                                    @if (user.Id != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                    {
+                                        <form asp-action="Sil" method="post">
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit" class="btn btn-danger-soft">Sil</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>
