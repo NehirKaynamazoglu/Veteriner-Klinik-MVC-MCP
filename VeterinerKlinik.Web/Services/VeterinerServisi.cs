@@ -18,6 +18,14 @@ public class VeterinerServisi(
             .OrderBy(item => item.AdSoyad)
             .ToListAsync();
 
+    public async Task<IReadOnlyList<Veteriner>> HizmeteGoreListeleAsync(int hizmetId) =>
+        await dbContext.Veterinerler.AsNoTracking()
+            .Where(item => item.AktifMi
+                && item.VeterinerHizmetler.Any(match =>
+                    match.HizmetId == hizmetId && match.Hizmet.AktifMi))
+            .OrderBy(item => item.AdSoyad)
+            .ToListAsync();
+
     public Task<Veteriner?> GetirAsync(int id) =>
         dbContext.Veterinerler.AsNoTracking()
             .Include(item => item.Klinik)

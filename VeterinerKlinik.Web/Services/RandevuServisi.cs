@@ -12,6 +12,7 @@ public class RandevuServisi(
 {
     public async Task<IReadOnlyList<Randevu>> ListeleAsync(string kullaniciId, string rol)
     {
+        await GecmisOnayliRandevulariTamamlaAsync();
         var query = RandevuSorgusu();
         if (rol == KullaniciRolleri.Veteriner)
         {
@@ -27,6 +28,7 @@ public class RandevuServisi(
 
     public async Task<Randevu?> GetirAsync(int id, string kullaniciId, string rol)
     {
+        await GecmisOnayliRandevulariTamamlaAsync();
         var query = RandevuSorgusu().Where(item => item.Id == id);
         if (rol == KullaniciRolleri.Veteriner)
         {
@@ -86,7 +88,7 @@ public class RandevuServisi(
             BaslangicZamani = startUtc,
             BitisZamani = endUtc,
             Ucret = service.Ucret,
-            Durum = RandevuDurumu.Bekliyor,
+            Durum = RandevuDurumu.Beklemede,
             Sikayet = sikayet?.Trim()
         });
         await dbContext.SaveChangesAsync();
@@ -97,8 +99,10 @@ public class RandevuServisi(
         int randevuId,
         RandevuDurumu yeniDurum,
         string kullaniciId,
-        string rol)
+        string rol,
+        string? muayeneNotu = null)
     {
+        await GecmisOnayliRandevulariTamamlaAsync();
         var appointment = await dbContext.Randevular
             .Include(item => item.EvcilHayvan)
             .Include(item => item.Veteriner)
@@ -122,6 +126,34 @@ public class RandevuServisi(
         }
 
         appointment.Durum = yeniDurum;
+        if (yeniDurum == RandevuDurumu.Tamamlandi && rol is KullaniciRolleri.Admin or KullaniciRolleri.Veteriner)
+        {
+            appointment.MuayeneNotu = muayeneNotu?.Trim();
+        }
+
+        await dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> MuayeneNotuGuncelleAsync(
+        int randevuId,
+        string? muayeneNotu,
+        string kullaniciId,
+        string rol)
+    {
+        var appointment = await dbContext.Randevular
+            .Include(item => item.Veteriner)
+            .FirstOrDefaultAsync(item =>
+                item.Id == randevuId && item.Durum == RandevuDurumu.Tamamlandi);
+        if (appointment is null
+            || (rol != KullaniciRolleri.Admin
+                && (rol != KullaniciRolleri.Veteriner
+                    || appointment.Veteriner.UygulamaKullanicisiId != kullaniciId)))
+        {
+            return false;
+        }
+
+        appointment.MuayeneNotu = muayeneNotu?.Trim();
         await dbContext.SaveChangesAsync();
         return true;
     }
@@ -140,4 +172,23 @@ public class RandevuServisi(
                 .ThenInclude(item => item.Sahip)
             .Include(item => item.Veteriner)
             .Include(item => item.Hizmet);
+
+    public async Task GecmisOnayliRandevulariTamamlaAsync()
+    {
+        var now = DateTime.UtcNow;
+        var overdueAppointments = await dbContext.Randevular
+            .Where(item => item.Durum == RandevuDurumu.Onaylandi && item.BaslangicZamani <= now)
+            .ToListAsync();
+        if (overdueAppointments.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var appointment in overdueAppointments)
+        {
+            appointment.Durum = RandevuDurumu.Tamamlandi;
+        }
+
+        await dbContext.SaveChangesAsync();
+    }
 }

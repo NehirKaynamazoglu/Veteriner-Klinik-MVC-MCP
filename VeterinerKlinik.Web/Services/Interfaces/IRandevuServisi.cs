@@ -5,6 +5,7 @@ namespace VeterinerKlinik.Web.Services.Interfaces;
 
 public interface IRandevuServisi
 {
+    Task GecmisOnayliRandevulariTamamlaAsync();
     Task<IReadOnlyList<Randevu>> ListeleAsync(string kullaniciId, string rol);
     Task<Randevu?> GetirAsync(int id, string kullaniciId, string rol);
     Task<bool> OlusturAsync(
@@ -18,6 +19,12 @@ public interface IRandevuServisi
     Task<bool> DurumGuncelleAsync(
         int randevuId,
         RandevuDurumu yeniDurum,
+        string kullaniciId,
+        string rol,
+        string? muayeneNotu = null);
+    Task<bool> MuayeneNotuGuncelleAsync(
+        int randevuId,
+        string? muayeneNotu,
         string kullaniciId,
         string rol);
     Task SilAsync(int id);

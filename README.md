@@ -31,6 +31,14 @@ ASP.NET Core MVC (.NET 10) ve PostgreSQL kullanılarak geliştirilen veteriner k
    dotnet run --project VeterinerKlinik.Web
    ```
 
+Öğrenci Admin hesabı (`b241210106@sakarya.edu.tr`) eksikse oluşturulması için `SeedAyarlari:OgrenciAdminParolasi` anahtarını ayrıca User Secrets'ta güvenli bir parola ile belirleyin:
+
+```powershell
+dotnet user-secrets set "SeedAyarlari:OgrenciAdminParolasi" "<guvenli-parola>" --project VeterinerKlinik.Web
+```
+
+Mevcut hesapların parolaları seed sırasında değiştirilmez; parola kaynak koduna veya `appsettings.json` içine eklenmez.
+
 Uygulama başlangıcında roller; `SeedAyarlari:VarsayilanParola` ile yeni hesaplar (mevcut hesapların parolaları değiştirilmeden); klinik ve hizmetler; veteriner profilleri, hizmet eşleşmeleri ve müsaitlikler; müşteri hesapları, evcil hayvanlar, aşılar ve farklı durumlardaki randevular idempotent olarak hazırlanır. Parola ayarı boşsa olmayan seed hesapları ve onlara bağlı örnek kayıtlar oluşturulmaz; mevcut hesaplar ve temel klinik/hizmet verileri işlenmeye devam eder.
 
 Yönetici hesabı `nehirkaynamazoglu@gmail.com` adresiyle hazırlanır; ayrıca `admin@veterinerklinik.local`, `veteriner@veterinerklinik.local` ve `uye@veterinerklinik.local` demo hesapları bulunur. Seed veteriner ve müşteri hesapları da aynı gizli seed parolasını kullanır. Hesap parolası kaynak kodunda veya `appsettings.json` içinde tutulmaz.
@@ -52,3 +60,13 @@ Yönetici hesabı `nehirkaynamazoglu@gmail.com` adresiyle hazırlanır; ayrıca 
 - `Admin` tüm evcil hayvanları ve aşı kayıtlarını; `Uye` yalnızca kendi hayvanlarını ve aşılarını görüp düzenleyebilir.
 - `Admin` tüm randevuları yönetir; veteriner yalnızca kendisine atanan randevuları görüp izin verilen durum geçişlerini yapar; üye yalnızca kendi hayvanlarına randevu isteği açabilir ve kendi randevusunu iptal edebilir.
 - Randevu oluşturma sırasında hayvan sahipliği, hizmet-veteriner eşleşmesi, müsaitlik ve saat çakışmaları servis katmanında doğrulanır.
+
+## Raporlama, hizmet talepleri ve uyarılar
+
+- `Admin` ve `Veteriner` rolleri Raporlar ekranında hayvan/randevu toplamlarını, randevu durum dağılımını, hizmet ve veteriner özetlerini, yaklaşan ve geciken aşıları görüntüler.
+- Veterinerler hizmet taleplerini kendi hesaplarından gönderir; yalnızca Admin onayı sonrasında `VeterinerHizmet` eşleşmesi oluşturulur. Randevu formu, seçilen hizmete göre bu onaylı eşleşmeleri listeler.
+- Sonraki dozu geçmiş aşılar `Gecikmiş`, bugünden sonraki 7 gün içinde olanlar `Yaklaşıyor` olarak gösterilir. Randevu liste/detay sorgularında başlangıç zamanı geçmiş onaylı randevular otomatik olarak tamamlanır.
+- `20261210113221_VeterinerHizmetTalepleri`, `20261210120000_RandevuDurumSirasi` ve `20261210132051_RandevuMuayeneNotu` migration'larını uygulamak için proje kökünde `dotnet ef database update --project VeterinerKlinik.Web` komutunu çalıştırın. Durum sırası migration'ı eski enum değerlerini korumalı olarak yeniden eşler.
+- Tamamlanmış randevularda muayene notu veteriner/Admin tarafından kaydedilebilir. Rapor ciro hesabı yalnızca `Tamamlandi` durumundaki randevu ücretlerini gerçekleşen ciroya dahil eder.
+- Hayvan fotoğrafları `.jpg`, `.jpeg`, `.png` veya `.webp` biçiminde, en fazla 5 MB olacak şekilde `wwwroot/images/` altına kaydedilir. Fotoğraf bulunmaması halinde varsayılan yer tutucu gösterilir.
+- Bulunamayan sayfalar Türkçe 404 ekranına yönlendirilir. Ana sayfadaki klinik ve hizmet görselleri `wwwroot/images` altındaki JPG dosyalarından sunulur.

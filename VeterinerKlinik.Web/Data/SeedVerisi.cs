@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using VeterinerKlinik.Web.Models;
 using VeterinerKlinik.Web.Models.Entities;
 using VeterinerKlinik.Web.Models.Enums;
 
@@ -15,8 +17,12 @@ public static class SeedVerisi
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
         var userManager = services.GetRequiredService<UserManager<UygulamaKullanicisi>>();
         var configuration = services.GetRequiredService<IConfiguration>();
+        var environment = services.GetRequiredService<IWebHostEnvironment>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("SeedVerisi");
         var password = configuration["SeedAyarlari:VarsayilanParola"];
+        var studentAdminPassword = configuration["SeedAyarlari:OgrenciAdminParolasi"];
+        var imagesDirectory = Path.Combine(
+            environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "images");
 
         foreach (var roleName in new[] { KullaniciRolleri.Admin, KullaniciRolleri.Veteriner, KullaniciRolleri.Uye })
         {
@@ -32,6 +38,11 @@ public static class SeedVerisi
             logger.LogWarning(
                 "SeedAyarlari:VarsayilanParola ayarlanmamış. Olmayan seed kullanıcıları oluşturulmayacak; mevcut hesaplar ve klinik verileri güncellenmeye devam edecek.");
         }
+        if (string.IsNullOrWhiteSpace(studentAdminPassword))
+        {
+            logger.LogWarning(
+                "SeedAyarlari:OgrenciAdminParolasi ayarlanmamış. Öğrenci Admin hesabı eksikse oluşturulmayacak.");
+        }
 
         var clinic = await GetOrCreateClinicAsync(dbContext);
         var servicesByName = await SeedServicesAsync(dbContext);
@@ -45,6 +56,8 @@ public static class SeedVerisi
 
         var admin = await UpsertUserAsync(userManager, password, "nehirkaynamazoglu@gmail.com",
             "Nehir", "Kaynamazoğlu", "0532 100 10 01", KullaniciRolleri.Admin);
+        await UpsertUserAsync(userManager, studentAdminPassword, "b241210106@sakarya.edu.tr",
+            "Nehir", "Kaynamazoğlu", null, KullaniciRolleri.Admin);
 
         var veterinarianSeeds = new[]
         {
@@ -128,14 +141,15 @@ public static class SeedVerisi
 
             foreach (var petSeed in seed.Pets)
             {
-                pets.Add(await UpsertPetAsync(dbContext, user.Id, petSeed));
+                pets.Add(await UpsertPetAsync(dbContext, user.Id, petSeed, imagesDirectory));
             }
         }
 
         if (demoMember is not null)
         {
             pets.Add(await UpsertPetAsync(dbContext, demoMember.Id,
-                new HayvanTohum("Misket", "Kedi", "Tekir", "Dişi", new DateOnly(2022, 4, 12), 4.25m)));
+                new HayvanTohum("Misket", "Kedi", "Tekir", "Dişi", new DateOnly(2022, 4, 12), 4.25m),
+                imagesDirectory));
         }
 
         if (veterinarians.Count > 0 && pets.Count > 0)
@@ -388,7 +402,8 @@ public static class SeedVerisi
     private static async Task<EvcilHayvan> UpsertPetAsync(
         AppDbContext dbContext,
         string ownerId,
-        HayvanTohum seed)
+        HayvanTohum seed,
+        string imagesDirectory)
     {
         var pet = await dbContext.EvcilHayvanlar.SingleOrDefaultAsync(
             item => item.SahipId == ownerId && item.Ad == seed.Name);
@@ -403,6 +418,26 @@ public static class SeedVerisi
         pet.Cinsiyet = seed.Sex;
         pet.DogumTarihi = seed.BirthDate;
         pet.Kilo = seed.Weight;
+        var photoName = seed.Name switch
+        {
+            "Badem" => "badem-french-bulldog.jpg",
+            "Duman" => "duman-british.jpg",
+            "Fıstık" => "fistik-tavsan.jpg",
+            "Karabaş" or "Pati" => "kopek-genel.jpg",
+            "Limon" => "limon-kus.jpg",
+            "Misket" or "Zeytin" => "tekir-kedi.png",
+            "Tarçın" => "van-kedisi.png",
+            _ => null
+        };
+        if (photoName is not null)
+        {
+            var imagePath = Path.Combine(imagesDirectory, photoName);
+            if (FotoDosyasiKurallari.MevcutDosyaGecerliMi(imagePath))
+            {
+                pet.FotoYolu = $"~/images/{photoName}";
+            }
+        }
+
         await dbContext.SaveChangesAsync();
         return pet;
     }
@@ -446,10 +481,10 @@ public static class SeedVerisi
     {
         var statuses = new[]
         {
-            RandevuDurumu.Bekliyor, RandevuDurumu.Onaylandi, RandevuDurumu.Tamamlandi,
+            RandevuDurumu.Beklemede, RandevuDurumu.Onaylandi, RandevuDurumu.Tamamlandi,
             RandevuDurumu.IptalEdildi, RandevuDurumu.Reddedildi, RandevuDurumu.Onaylandi,
-            RandevuDurumu.Bekliyor, RandevuDurumu.Tamamlandi, RandevuDurumu.Onaylandi,
-            RandevuDurumu.Bekliyor
+            RandevuDurumu.Beklemede, RandevuDurumu.Tamamlandi, RandevuDurumu.Onaylandi,
+            RandevuDurumu.Beklemede
         };
 
         for (var index = 0; index < pets.Count; index++)

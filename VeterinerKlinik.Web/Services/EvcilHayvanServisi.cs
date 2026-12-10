@@ -1,33 +1,60 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models.Entities;
 using VeterinerKlinik.Web.Models.Enums;
+using VeterinerKlinik.Web.Models;
 using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Services;
 
 public class EvcilHayvanServisi(
     AppDbContext dbContext,
-    UserManager<UygulamaKullanicisi> userManager) : IEvcilHayvanServisi
+    UserManager<UygulamaKullanicisi> userManager,
+    IWebHostEnvironment environment) : IEvcilHayvanServisi
 {
-    public async Task<IReadOnlyList<EvcilHayvan>> HayvanlariListeleAsync(string? sahipId) =>
-        await dbContext.EvcilHayvanlar.AsNoTracking()
+    public async Task<IReadOnlyList<EvcilHayvan>> HayvanlariListeleAsync(string? sahipId)
+    {
+        var pets = await dbContext.EvcilHayvanlar.AsNoTracking()
             .Include(item => item.Sahip)
             .Include(item => item.AsiKayitlari)
             .Where(item => sahipId == null || item.SahipId == sahipId)
             .OrderBy(item => item.Ad)
             .ToListAsync();
 
-    public Task<EvcilHayvan?> HayvanGetirAsync(int id, string? sahipId) =>
-        dbContext.EvcilHayvanlar.AsNoTracking()
+        foreach (var pet in pets)
+        {
+            pet.FotoYolu = GecerliFotoYolunuGetir(pet.FotoYolu);
+        }
+
+        return pets;
+    }
+
+    public async Task<EvcilHayvan?> HayvanGetirAsync(int id, string? sahipId)
+    {
+        var pet = await dbContext.EvcilHayvanlar.AsNoTracking()
             .Include(item => item.Sahip)
             .Include(item => item.AsiKayitlari)
                 .ThenInclude(item => item.Veteriner)
             .FirstOrDefaultAsync(item => item.Id == id && (sahipId == null || item.SahipId == sahipId));
+        if (pet is not null)
+        {
+            pet.FotoYolu = GecerliFotoYolunuGetir(pet.FotoYolu);
+        }
 
-    public async Task<bool> HayvanKaydetAsync(EvcilHayvan hayvan, string? sahipId)
+        return pet;
+    }
+
+    public async Task<bool> HayvanKaydetAsync(EvcilHayvan hayvan, IFormFile? foto, string? sahipId)
     {
+        var photoError = FotoDosyasiKurallari.YuklemeHatasi(foto);
+        if (photoError is not null)
+        {
+            throw new InvalidDataException(photoError);
+        }
+
         var ownerId = sahipId ?? hayvan.SahipId;
         if (string.IsNullOrWhiteSpace(ownerId))
         {
@@ -62,9 +89,36 @@ public class EvcilHayvanServisi(
             existing.DogumTarihi = hayvan.DogumTarihi;
             existing.Kilo = hayvan.Kilo;
             existing.Notlar = hayvan.Notlar?.Trim();
+            hayvan = existing;
         }
 
-        await dbContext.SaveChangesAsync();
+        string? uploadedFilePath = null;
+        var saved = false;
+        try
+        {
+            if (foto is { Length: > 0 })
+            {
+                var extension = Path.GetExtension(foto.FileName).ToLowerInvariant();
+                var fileName = $"{Guid.NewGuid():N}{extension}";
+                var imagesDirectory = ImagesDirectory;
+                Directory.CreateDirectory(imagesDirectory);
+                uploadedFilePath = Path.Combine(imagesDirectory, fileName);
+                await using var stream = new FileStream(uploadedFilePath, FileMode.CreateNew, FileAccess.Write);
+                await foto.CopyToAsync(stream);
+                hayvan.FotoYolu = $"~/images/{fileName}";
+            }
+
+            await dbContext.SaveChangesAsync();
+            saved = true;
+        }
+        finally
+        {
+            if (!saved && uploadedFilePath is not null && File.Exists(uploadedFilePath))
+            {
+                File.Delete(uploadedFilePath);
+            }
+        }
+
         return true;
     }
 
@@ -154,4 +208,27 @@ public class EvcilHayvanServisi(
             .Where(item => item.AktifMi)
             .OrderBy(item => item.AdSoyad)
             .ToListAsync();
+
+    private string? GecerliFotoYolunuGetir(string? fotoYolu)
+    {
+        const string prefix = "~/images/";
+        if (string.IsNullOrWhiteSpace(fotoYolu) || !fotoYolu.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var fileName = fotoYolu[prefix.Length..];
+        if (string.IsNullOrWhiteSpace(fileName)
+            || fileName != Path.GetFileName(fileName)
+            || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return null;
+        }
+
+        var fullPath = Path.Combine(ImagesDirectory, fileName);
+        return FotoDosyasiKurallari.MevcutDosyaGecerliMi(fullPath) ? fotoYolu : null;
+    }
+
+    private string ImagesDirectory =>
+        Path.Combine(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "images");
 }

@@ -1,0 +1,108 @@
+@model VeterinerKlinik.Web.Models.ViewModels.RaporViewModel
+@{
+    ViewData["Title"] = "Raporlar";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Raporlar</h1>
+            <p>Hasta, randevu, hizmet ve aşı takip özeti.</p>
+        </div>
+    </div>
+
+    <div class="report-cards">
+        <article class="report-card"><span>Toplam hasta / hayvan</span><strong>@Model.ToplamHayvan</strong></article>
+        <article class="report-card"><span>Toplam randevu</span><strong>@Model.ToplamRandevu</strong></article>
+        <article class="report-card"><span>Gerçekleşen ciro (tamamlanan randevular)</span><strong>@Model.ToplamCiro.ToString("N2") TL</strong></article>
+    </div>
+
+    <div class="report-grid">
+        <section>
+            <h2 class="section-title">Randevu durumları</h2>
+            @if (Model.RandevuDurumlari.Count == 0)
+            {
+                <p class="empty-state">Randevu kaydı bulunmuyor.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table management-table">
+                        <thead><tr><th>Durum</th><th>Adet</th></tr></thead>
+                        <tbody>
+                            @foreach (var durum in Model.RandevuDurumlari.OrderBy(item => item.Durum))
+                            {
+                                var etiket = durum.Durum switch
+                                {
+                                    VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Beklemede => "Beklemede",
+                                    VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi => "Onaylandı",
+                                    VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Tamamlandi => "Tamamlandı",
+                                    VeterinerKlinik.Web.Models.Enums.RandevuDurumu.IptalEdildi => "İptal Edildi",
+                                    VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Reddedildi => "Reddedildi",
+                                    _ => "Bilinmiyor"
+                                };
+                                <tr><td>@etiket</td><td>@durum.Adet</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+        <section>
+            <h2 class="section-title">Hizmet özeti</h2>
+            <div class="table-responsive">
+                <table class="table management-table">
+                    <thead><tr><th>Hizmet</th><th>Randevu</th><th>Gerçekleşen ciro</th></tr></thead>
+                    <tbody>
+                        @foreach (var hizmet in Model.HizmetOzetleri)
+                        {
+                            <tr><td>@hizmet.HizmetAdi</td><td>@hizmet.RandevuSayisi</td><td>@hizmet.Ciro.ToString("N2") TL</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section>
+            <h2 class="section-title">Veteriner özeti</h2>
+            <div class="table-responsive">
+                <table class="table management-table">
+                    <thead><tr><th>Veteriner</th><th>Randevu</th></tr></thead>
+                    <tbody>
+                        @foreach (var veteriner in Model.VeterinerOzetleri)
+                        {
+                            <tr><td>@veteriner.VeterinerAdi</td><td>@veteriner.RandevuSayisi</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <h2 class="section-title">Yaklaşan ve geciken aşılar</h2>
+    @if (Model.AsiUyarilari.Count == 0)
+    {
+        <p class="empty-state">Yaklaşan veya geciken aşı bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Hayvan</th><th>Aşı</th><th>Sonraki doz</th><th>Durum</th><th>Veteriner</th></tr></thead>
+                <tbody>
+                    @foreach (var asi in Model.AsiUyarilari)
+                    {
+                        var gecikmis = asi.SonrakiDozTarihi < today;
+                        <tr>
+                            <td>@asi.EvcilHayvan.Ad</td>
+                            <td>@asi.AsiAdi</td>
+                            <td>@asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy")</td>
+                            <td><span class="durum-rozeti @(gecikmis ? "asi-gecikmis" : "asi-yaklasiyor")">@(gecikmis ? "Gecikmiş" : "Yaklaşıyor")</span></td>
+                            <td>@asi.Veteriner.AdSoyad</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

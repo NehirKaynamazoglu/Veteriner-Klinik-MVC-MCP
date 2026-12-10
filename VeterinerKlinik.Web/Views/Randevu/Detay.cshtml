@@ -21,37 +21,62 @@
         <dt>Ücret</dt><dd>@randevu.Ucret.ToString("N2") TL</dd>
         <dt>Şikayet</dt><dd>@(randevu.Sikayet ?? "Belirtilmemiş")</dd>
         <dt>Veteriner notu</dt><dd>@(randevu.VeterinerNotu ?? "Not eklenmemiş.")</dd>
+        <dt>Muayene notu</dt><dd>@(randevu.MuayeneNotu ?? "Muayene notu eklenmemiş.")</dd>
     </dl>
 
     @if (Model.YoneticiMi || Model.VeterinerMi)
     {
-        @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Bekliyor)
+        @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Beklemede)
         {
             <div class="button-group">
                 <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post">
-                    <input type="hidden" name="yeniDurum" value="Onaylandi" />
+                    <input asp-for="Id" type="hidden" />
+                    <input type="hidden" name="YeniDurum" value="Onaylandi" />
                     <button class="btn btn-primary" type="submit">Onayla</button>
                 </form>
                 <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post">
-                    <input type="hidden" name="yeniDurum" value="Reddedildi" />
+                    <input asp-for="Id" type="hidden" />
+                    <input type="hidden" name="YeniDurum" value="Reddedildi" />
                     <button class="btn btn-soft" type="submit">Reddet</button>
                 </form>
             </div>
         }
         @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi)
         {
-            <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post" class="button-group">
-                <input type="hidden" name="yeniDurum" value="Tamamlandi" />
-                <button class="btn btn-primary" type="submit">Tamamlandı olarak işaretle</button>
+            <form asp-action="DurumGuncelle" method="post" class="form-page">
+                <div asp-validation-summary="All" class="validation-summary"></div>
+                <input asp-for="Id" type="hidden" />
+                <input type="hidden" name="YeniDurum" value="Tamamlandi" />
+                <div class="mb-3">
+                    <label asp-for="MuayeneNotu" class="form-label"></label>
+                    <textarea asp-for="MuayeneNotu" class="form-control" rows="4"></textarea>
+                    <span asp-validation-for="MuayeneNotu" class="field-validation"></span>
+                </div>
+                <button class="btn btn-primary" type="submit">Muayeneyi tamamla ve notu kaydet</button>
             </form>
         }
     }
+    @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Tamamlandi
+         && (Model.YoneticiMi || Model.VeterinerMi))
+    {
+        <form asp-action="MuayeneNotuKaydet" method="post" class="form-page">
+            <div asp-validation-summary="All" class="validation-summary"></div>
+            <input asp-for="Id" type="hidden" />
+            <div class="mb-3">
+                <label asp-for="MuayeneNotu" class="form-label"></label>
+                <textarea asp-for="MuayeneNotu" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="MuayeneNotu" class="field-validation"></span>
+            </div>
+            <button class="btn btn-primary" type="submit">Muayene notunu güncelle</button>
+        </form>
+    }
     @if ((Model.YoneticiMi || Model.VeterinerMi || User.IsInRole("Uye"))
-         && randevu.Durum is VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Bekliyor
+         && randevu.Durum is VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Beklemede
              or VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi)
     {
         <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post" class="button-group">
-            <input type="hidden" name="yeniDurum" value="IptalEdildi" />
+            <input asp-for="Id" type="hidden" />
+            <input type="hidden" name="YeniDurum" value="IptalEdildi" />
             <button class="btn btn-soft" type="submit">Randevuyu iptal et</button>
         </form>
     }

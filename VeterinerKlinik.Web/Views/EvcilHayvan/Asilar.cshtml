@@ -1,6 +1,7 @@
 @model IReadOnlyList<VeterinerKlinik.Web.Models.Entities.AsiKaydi>
 @{
     ViewData["Title"] = "Aşı Kayıtları";
+    var today = DateOnly.FromDateTime(DateTime.Today);
 }
 
 <section class="management-page">
@@ -28,7 +29,25 @@
                             <td>@asi.EvcilHayvan.Sahip.Ad @asi.EvcilHayvan.Sahip.Soyad</td>
                             <td>@asi.AsiAdi</td>
                             <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
-                            <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            <td>
+                                @if (asi.SonrakiDozTarihi.HasValue)
+                                {
+                                    var gecikmis = asi.SonrakiDozTarihi.Value < today;
+                                    <span>@asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")</span>
+                                    @if (gecikmis)
+                                    {
+                                        <span class="durum-rozeti asi-gecikmis">Gecikmiş</span>
+                                    }
+                                    else if (asi.SonrakiDozTarihi.Value <= today.AddDays(7))
+                                    {
+                                        <span class="durum-rozeti asi-yaklasiyor">Yaklaşıyor</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
                             <td>@asi.Veteriner.AdSoyad</td>
                             <td><a asp-action="AsiDuzenle" asp-route-id="@asi.Id">Düzenle</a></td>
                         </tr>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models;
@@ -69,6 +70,9 @@ public class HomeController(AppDbContext dbContext) : Controller
     {
         return View();
     }
+
+    [AllowAnonymous]
+    public IActionResult SayfaBulunamadi() => View();
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

@@ -15,6 +15,8 @@ builder.Services.AddScoped<IRandevuKurallariServisi, RandevuKurallariServisi>();
 builder.Services.AddScoped<IKullaniciYonetimServisi, KullaniciYonetimServisi>();
 builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+builder.Services.AddScoped<IRaporServisi, RaporServisi>();
+builder.Services.AddScoped<IVeterinerHizmetTalepServisi, VeterinerHizmetTalepServisi>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' bulunamadı.");
@@ -51,6 +53,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseStatusCodePagesWithReExecute("/Home/SayfaBulunamadi");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();

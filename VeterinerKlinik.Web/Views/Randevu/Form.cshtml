@@ -15,7 +15,10 @@
         </div>
         <div class="mb-3">
             <label asp-for="VeterinerId" class="form-label"></label>
-            <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select"><option value="">Veteriner seçiniz</option></select>
+            <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select"
+                    data-veteriner-secenekleri="@Url.Action("VeterinerSecenekleri")">
+                <option value="">@(Model.HizmetId.HasValue ? "Veteriner seçiniz" : "Önce hizmet seçiniz")</option>
+            </select>
             <span asp-validation-for="VeterinerId" class="field-validation"></span>
         </div>
         <div class="mb-3">
@@ -37,3 +40,32 @@
         <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
     </form>
 </section>
+@section Scripts {
+    <script>
+        const serviceSelect = document.getElementById("HizmetId");
+        const veterinarianSelect = document.getElementById("VeterinerId");
+        const veterinarianOptionsUrl = veterinarianSelect.dataset.veterinerSecenekleri;
+
+        serviceSelect.addEventListener("change", async () => {
+            veterinarianSelect.replaceChildren(new Option("Yükleniyor...", ""));
+            veterinarianSelect.disabled = true;
+            try {
+                const response = await fetch(`${veterinarianOptionsUrl}?hizmetId=${encodeURIComponent(serviceSelect.value)}`);
+                if (!response.ok) {
+                    throw new Error("Veteriner listesi yüklenemedi.");
+                }
+
+                const veterinarians = await response.json();
+                veterinarianSelect.replaceChildren(new Option(
+                    veterinarians.length ? "Veteriner seçiniz" : "Bu hizmet için onaylı veteriner yok", ""));
+                for (const veterinarian of veterinarians) {
+                    veterinarianSelect.add(new Option(veterinarian.ad, veterinarian.id));
+                }
+            } catch {
+                veterinarianSelect.replaceChildren(new Option("Veteriner listesi yüklenemedi", ""));
+            } finally {
+                veterinarianSelect.disabled = false;
+            }
+        });
+    </script>
+}

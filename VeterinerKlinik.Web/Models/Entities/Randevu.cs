@@ -28,13 +28,16 @@ public class Randevu
     [Column(TypeName = "decimal(10,2)")]
     public decimal Ucret { get; set; }
 
-    public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
+    public RandevuDurumu Durum { get; set; } = RandevuDurumu.Beklemede;
 
     [MaxLength(1000)]
     public string? Sikayet { get; set; }
 
     [MaxLength(2000)]
     public string? VeterinerNotu { get; set; }
+
+    [MaxLength(2000)]
+    public string? MuayeneNotu { get; set; }
 
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
 }

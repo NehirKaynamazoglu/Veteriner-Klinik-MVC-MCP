@@ -1,0 +1,59 @@
+@model VeterinerKlinik.Web.Models.ViewModels.VeterinerHizmetTalepViewModel
+@{
+    ViewData["Title"] = "Hizmet Taleplerim";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Hizmet Taleplerim</h1>
+            <p>Verebileceğiniz hizmetler için yönetici onayı isteyin.</p>
+        </div>
+    </div>
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    <form asp-action="TalepOlustur" method="post" class="form-page">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="mb-3">
+            <label asp-for="HizmetId" class="form-label"></label>
+            <select asp-for="HizmetId" asp-items="Model.Hizmetler" class="form-select">
+                <option value="">Hizmet seçiniz</option>
+            </select>
+            <span asp-validation-for="HizmetId" class="field-validation"></span>
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@(Model.Hizmetler.Count == 0)">Onaya Gönder</button>
+        @if (Model.Hizmetler.Count == 0)
+        {
+            <p class="empty-state">Talep edilebilecek yeni hizmet bulunmuyor.</p>
+        }
+    </form>
+
+    <h2 class="section-title">Talep geçmişi</h2>
+    @if (Model.Taleplerim.Count == 0)
+    {
+        <p class="empty-state">Henüz hizmet talebiniz bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Hizmet</th><th>Talep tarihi</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var talep in Model.Taleplerim)
+                    {
+                        <tr>
+                            <td>@talep.Hizmet.Ad</td>
+                            <td>@talep.OlusturulmaZamani.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@talep.Durum</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -25,10 +25,14 @@
                         <li><a asp-controller="Kullanici" asp-action="Index">Kullanıcılar</a></li>
                         <li><a asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlar</a></li>
                         <li><a asp-controller="Randevu" asp-action="Index">Randevular</a></li>
+                        <li><a asp-controller="Rapor" asp-action="Index">Raporlar</a></li>
+                        <li><a asp-controller="VeterinerHizmet" asp-action="Yonetim">Hizmet Talepleri</a></li>
                     }
                     else if (User.IsInRole("Veteriner"))
                     {
                         <li><a asp-controller="Randevu" asp-action="Index">Randevularım</a></li>
+                        <li><a asp-controller="Rapor" asp-action="Index">Raporlar</a></li>
+                        <li><a asp-controller="VeterinerHizmet" asp-action="Taleplerim">Hizmet Taleplerim</a></li>
                     }
                     else if (User.IsInRole("Uye"))
                     {

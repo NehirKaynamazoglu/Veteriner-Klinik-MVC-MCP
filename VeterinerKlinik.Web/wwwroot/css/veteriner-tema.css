@@ -385,8 +385,9 @@ body {
 .hero-illustration {
   display: block;
   width: min(100%, 470px);
-  max-height: 420px;
-  object-fit: contain;
+  height: min(62vw, 390px);
+  object-fit: cover;
+  border-radius: 1.5rem;
   filter: drop-shadow(0 22px 24px rgb(66 42 91 / 10%));
 }
 
@@ -762,8 +763,9 @@ body {
 .care-illustration {
   display: block;
   width: 100%;
-  max-height: 150px;
-  object-fit: contain;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 0.75rem;
 }
 
 .care-spotlight h3 {
@@ -1011,6 +1013,86 @@ body {
   font-weight: 700;
 }
 
+.pet-photo-thumb,
+.pet-photo-placeholder {
+  display: inline-grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 1px solid var(--vk-border);
+  border-radius: 0.75rem;
+  color: var(--vk-primary);
+  background-color: var(--vk-lavender);
+  object-fit: cover;
+}
+
+.pet-photo-placeholder {
+  font-size: 1.5rem;
+}
+
+.pet-photo-detail,
+.pet-photo-preview {
+  display: block;
+  width: min(100%, 460px);
+  height: 300px;
+  margin: 0 0 1.5rem;
+  border: 1px solid var(--vk-border);
+  border-radius: 1rem;
+  object-fit: cover;
+  background-color: #fcfaff;
+}
+
+.pet-photo-preview {
+  width: min(100%, 320px);
+  height: 210px;
+  margin-top: 1rem;
+}
+
+.pet-photo-placeholder-detail {
+  width: 180px;
+  height: 140px;
+  margin-bottom: 1.5rem;
+  font-size: 2rem;
+}
+
+.report-cards,
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.report-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  border: 1px solid var(--vk-border);
+  border-radius: 0.8rem;
+  background-color: #fcfaff;
+  color: var(--vk-muted);
+}
+
+.report-card strong {
+  color: var(--vk-primary-deep);
+  font-size: 1.8rem;
+}
+
+.report-grid > section {
+  min-width: 0;
+}
+
+.asi-gecikmis {
+  color: var(--vk-danger-text);
+  background-color: var(--vk-danger-bg);
+}
+
+.asi-yaklasiyor {
+  color: var(--vk-warning-text);
+  background-color: var(--vk-warning-bg);
+}
+
 .schedule-form {
   max-width: 680px;
   margin-bottom: 2rem;
@@ -1183,6 +1265,8 @@ footer {
   .about-grid,
   .service-grid,
   .care-spotlights,
+  .report-cards,
+  .report-grid,
   .steps-grid {
     grid-template-columns: 1fr;
   }
@@ -1247,7 +1331,7 @@ footer {
   }
 
   .care-illustration {
-    max-height: 130px;
+    height: 130px;
   }
 }
 

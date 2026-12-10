@@ -62,7 +62,7 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
     public bool DurumGecisiGecerliMi(RandevuDurumu mevcut, RandevuDurumu yeni) =>
         mevcut switch
         {
-            RandevuDurumu.Bekliyor => yeni is RandevuDurumu.Onaylandi or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi,
+            RandevuDurumu.Beklemede => yeni is RandevuDurumu.Onaylandi or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi,
             RandevuDurumu.Onaylandi => yeni is RandevuDurumu.Tamamlandi or RandevuDurumu.IptalEdildi,
             _ => false
         };

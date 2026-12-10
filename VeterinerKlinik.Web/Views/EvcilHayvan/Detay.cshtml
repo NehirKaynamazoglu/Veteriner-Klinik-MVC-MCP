@@ -1,6 +1,7 @@
 @model VeterinerKlinik.Web.Models.ViewModels.EvcilHayvanDetayViewModel
 @{
     ViewData["Title"] = "Evcil Hayvan Detayı";
+    var today = DateOnly.FromDateTime(DateTime.Today);
 }
 
 <section class="management-page">
@@ -9,6 +10,14 @@
             <h1>@Model.Hayvan.Ad</h1>
             <p>@Model.Hayvan.Tur — @(Model.Hayvan.Irk ?? "Irk belirtilmemiş")</p>
         </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Hayvan.FotoYolu))
+        {
+            <img src="@Url.Content(Model.Hayvan.FotoYolu)" alt="@Model.Hayvan.Ad" class="pet-photo-detail" />
+        }
+        else
+        {
+            <p class="pet-photo-placeholder pet-photo-placeholder-detail" aria-label="Fotoğraf yok">♡</p>
+        }
         <div class="button-group">
             <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@Model.Hayvan.Id">Düzenle</a>
             <a class="btn btn-primary" asp-action="AsiOlustur" asp-route-evcilHayvanId="@Model.Hayvan.Id">Aşı Kaydı Ekle</a>
@@ -41,7 +50,25 @@
                         <tr>
                             <td>@asi.AsiAdi</td>
                             <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
-                            <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "Belirtilmemiş")</td>
+                            <td>
+                                @if (asi.SonrakiDozTarihi.HasValue)
+                                {
+                                    var gecikmis = asi.SonrakiDozTarihi.Value < today;
+                                    <span>@asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")</span>
+                                    @if (gecikmis)
+                                    {
+                                        <span class="durum-rozeti asi-gecikmis">Gecikmiş</span>
+                                    }
+                                    else if (asi.SonrakiDozTarihi.Value <= today.AddDays(7))
+                                    {
+                                        <span class="durum-rozeti asi-yaklasiyor">Yaklaşıyor</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>Belirtilmemiş</span>
+                                }
+                            </td>
                             <td>@asi.Veteriner.AdSoyad</td>
                         </tr>
                     }

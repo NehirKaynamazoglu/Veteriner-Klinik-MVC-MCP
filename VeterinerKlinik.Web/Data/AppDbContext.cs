@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<VeterinerHizmet> VeterinerHizmetler => Set<VeterinerHizmet>();
 
+    public DbSet<VeterinerHizmetTalebi> VeterinerHizmetTalepleri => Set<VeterinerHizmetTalebi>();
+
     public DbSet<VeterinerMusaitlik> VeterinerMusaitlikleri => Set<VeterinerMusaitlik>();
 
     public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
@@ -64,6 +66,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             .HasOne(veterinerHizmet => veterinerHizmet.Hizmet)
             .WithMany(hizmet => hizmet.VeterinerHizmetler)
             .HasForeignKey(veterinerHizmet => veterinerHizmet.HizmetId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<VeterinerHizmetTalebi>()
+            .HasOne(talep => talep.Veteriner)
+            .WithMany()
+            .HasForeignKey(talep => talep.VeterinerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<VeterinerHizmetTalebi>()
+            .HasOne(talep => talep.Hizmet)
+            .WithMany()
+            .HasForeignKey(talep => talep.HizmetId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<VeterinerMusaitlik>()

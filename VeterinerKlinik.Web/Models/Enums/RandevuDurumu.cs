@@ -2,9 +2,9 @@ namespace VeterinerKlinik.Web.Models.Enums;
 
 public enum RandevuDurumu
 {
-    Bekliyor,
-    Onaylandi,
-    Reddedildi,
-    Tamamlandi,
-    IptalEdildi
+    Beklemede = 0,
+    Onaylandi = 1,
+    Tamamlandi = 2,
+    IptalEdildi = 3,
+    Reddedildi = 4
 }

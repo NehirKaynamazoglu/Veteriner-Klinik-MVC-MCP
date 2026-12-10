@@ -1,0 +1,57 @@
+@model IReadOnlyList<VeterinerKlinik.Web.Models.Entities.VeterinerHizmetTalebi>
+@{
+    ViewData["Title"] = "Veteriner-Hizmet Talepleri";
+}
+
+<section class="management-page">
+    <div class="page-heading">
+        <div>
+            <h1>Veteriner-Hizmet Talepleri</h1>
+            <p>Bekleyen talepleri inceleyip onaylayın veya reddedin.</p>
+        </div>
+    </div>
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    @if (TempData["Hata"] is string hata)
+    {
+        <p class="alert alert-warning" role="alert">@hata</p>
+    }
+    @if (Model.Count == 0)
+    {
+        <p class="empty-state">Bekleyen hizmet talebi bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table management-table">
+                <thead><tr><th>Veteriner</th><th>Hizmet</th><th>Talep tarihi</th><th>İşlem</th></tr></thead>
+                <tbody>
+                    @foreach (var talep in Model)
+                    {
+                        <tr>
+                            <td>@talep.Veteriner.AdSoyad</td>
+                            <td>@talep.Hizmet.Ad</td>
+                            <td>@talep.OlusturulmaZamani.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <div class="button-group">
+                                    <form asp-action="KararVer" method="post">
+                                        <input type="hidden" name="id" value="@talep.Id" />
+                                        <input type="hidden" name="onayla" value="true" />
+                                        <button class="btn btn-primary" type="submit">Onayla</button>
+                                    </form>
+                                    <form asp-action="KararVer" method="post">
+                                        <input type="hidden" name="id" value="@talep.Id" />
+                                        <input type="hidden" name="onayla" value="false" />
+                                        <button class="btn btn-soft" type="submit">Reddet</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

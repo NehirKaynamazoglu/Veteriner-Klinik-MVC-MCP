@@ -17,7 +17,7 @@ namespace VeterinerKlinik.Web.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -336,6 +336,10 @@ namespace VeterinerKlinik.Web.Migrations
                     b.Property<int>("HizmetId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("MuayeneNotu")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("timestamp with time zone");
 
@@ -497,6 +501,35 @@ namespace VeterinerKlinik.Web.Migrations
                     b.HasIndex("HizmetId");
 
                     b.ToTable("VeterinerHizmetler");
+                });
+
+            modelBuilder.Entity("VeterinerKlinik.Web.Models.Entities.VeterinerHizmetTalebi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HizmetId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("OlusturulmaZamani")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("VeterinerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HizmetId");
+
+                    b.HasIndex("VeterinerId");
+
+                    b.ToTable("VeterinerHizmetTalepleri");
                 });
 
             modelBuilder.Entity("VeterinerKlinik.Web.Models.Entities.VeterinerMusaitlik", b =>
@@ -669,6 +702,25 @@ namespace VeterinerKlinik.Web.Migrations
 
                     b.HasOne("VeterinerKlinik.Web.Models.Entities.Veteriner", "Veteriner")
                         .WithMany("VeterinerHizmetler")
+                        .HasForeignKey("VeterinerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hizmet");
+
+                    b.Navigation("Veteriner");
+                });
+
+            modelBuilder.Entity("VeterinerKlinik.Web.Models.Entities.VeterinerHizmetTalebi", b =>
+                {
+                    b.HasOne("VeterinerKlinik.Web.Models.Entities.Hizmet", "Hizmet")
+                        .WithMany()
+                        .HasForeignKey("HizmetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VeterinerKlinik.Web.Models.Entities.Veteriner", "Veteriner")
+                        .WithMany()
                         .HasForeignKey("VeterinerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

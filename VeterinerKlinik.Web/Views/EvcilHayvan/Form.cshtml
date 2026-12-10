@@ -5,7 +5,7 @@
 
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
-    <form asp-action="Kaydet" method="post">
+    <form asp-action="Kaydet" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />
         @if (User.IsInRole("Admin"))
@@ -58,6 +58,15 @@
             <label asp-for="Notlar" class="form-label"></label>
             <textarea asp-for="Notlar" class="form-control" rows="3"></textarea>
             <span asp-validation-for="Notlar" class="field-validation"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Foto" class="form-label"></label>
+            <input asp-for="Foto" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+            <span asp-validation-for="Foto" class="field-validation"></span>
+            @if (!string.IsNullOrWhiteSpace(Model.MevcutFotoYolu))
+            {
+                <img src="@Url.Content(Model.MevcutFotoYolu)" alt="@Model.Ad fotoğrafı" class="pet-photo-preview" />
+            }
         </div>
         <button type="submit" class="btn btn-primary">Kaydet</button>
         <a asp-action="Index" class="btn btn-soft">Vazgeç</a>

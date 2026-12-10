@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
@@ -40,6 +41,12 @@ public class EvcilHayvanFormViewModel
     [StringLength(2000)]
     [Display(Name = "Notlar")]
     public string? Notlar { get; set; }
+
+    [FotoDosyasi]
+    [Display(Name = "Fotoğraf (.jpg, .jpeg, .png veya .webp, en fazla 5 MB)")]
+    public IFormFile? Foto { get; set; }
+
+    public string? MevcutFotoYolu { get; set; }
 
     public List<SelectListItem> Sahipler { get; set; } = [];
 }

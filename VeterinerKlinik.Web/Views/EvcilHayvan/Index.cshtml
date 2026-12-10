@@ -36,11 +36,21 @@
     {
         <div class="table-responsive">
             <table class="table management-table">
-                <thead><tr><th>Hayvan</th><th>Tür / Irk</th><th>Sahip</th><th>Doğum tarihi</th><th>Aşı sayısı</th><th>İşlemler</th></tr></thead>
+                <thead><tr><th>Fotoğraf</th><th>Hayvan</th><th>Tür / Irk</th><th>Sahip</th><th>Doğum tarihi</th><th>Aşı sayısı</th><th>İşlemler</th></tr></thead>
                 <tbody>
                     @foreach (var hayvan in Model)
                     {
                         <tr>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(hayvan.FotoYolu))
+                                {
+                                    <img src="@Url.Content(hayvan.FotoYolu)" alt="@hayvan.Ad" class="pet-photo-thumb" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="pet-photo-placeholder" aria-label="Fotoğraf yok">♡</span>
+                                }
+                            </td>
                             <td>@hayvan.Ad</td>
                             <td>@hayvan.Tur / @(hayvan.Irk ?? "Belirtilmemiş")</td>
                             <td>@hayvan.Sahip.Ad @hayvan.Sahip.Soyad</td>

@@ -45,7 +45,9 @@ public class RandevuController(
         {
             Randevu = randevu,
             YoneticiMi = User.IsInRole(KullaniciRolleri.Admin),
-            VeterinerMi = User.IsInRole(KullaniciRolleri.Veteriner)
+            VeterinerMi = User.IsInRole(KullaniciRolleri.Veteriner),
+            Id = randevu.Id,
+            MuayeneNotu = randevu.MuayeneNotu
         });
     }
 
@@ -86,15 +88,47 @@ public class RandevuController(
         return View("Form", model);
     }
 
+    [HttpGet]
+    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Uye)]
+    public async Task<IActionResult> VeterinerSecenekleri(int hizmetId)
+    {
+        var veterinarians = await veterinerServisi.HizmeteGoreListeleAsync(hizmetId);
+        return Json(veterinarians.Select(item => new { id = item.Id, ad = item.AdSoyad }));
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DurumGuncelle(int id, RandevuDurumu yeniDurum)
+    public async Task<IActionResult> DurumGuncelle(RandevuDurumGuncelleViewModel model)
     {
-        var success = await randevuServisi.DurumGuncelleAsync(id, yeniDurum, KullaniciId, AktifRol);
+        if (!ModelState.IsValid)
+        {
+            return await Detay(model.Id);
+        }
+
+        var success = await randevuServisi.DurumGuncelleAsync(
+            model.Id, model.YeniDurum, KullaniciId, AktifRol, model.MuayeneNotu);
         TempData[success ? "Bilgi" : "Hata"] = success
             ? "Randevu durumu güncellendi."
             : "Bu randevuda seçilen durum değişikliğine izin verilmiyor.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Detay), new { id = model.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner)]
+    public async Task<IActionResult> MuayeneNotuKaydet(RandevuDurumGuncelleViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await Detay(model.Id);
+        }
+
+        var saved = await randevuServisi.MuayeneNotuGuncelleAsync(
+            model.Id, model.MuayeneNotu, KullaniciId, AktifRol);
+        TempData[saved ? "Bilgi" : "Hata"] = saved
+            ? "Muayene notu kaydedildi."
+            : "Muayene notu yalnızca tamamlanmış ve yetkiniz dahilindeki randevularda güncellenebilir.";
+        return RedirectToAction(nameof(Detay), new { id = model.Id });
     }
 
     [HttpPost]
@@ -128,8 +162,10 @@ public class RandevuController(
     {
         var ownerId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
         var pets = await evcilHayvanServisi.HayvanlariListeleAsync(ownerId);
-        var veterinarians = await veterinerServisi.ListeleAsync(true);
         var services = await hizmetServisi.ListeleAsync(true);
+        var veterinarians = model.HizmetId.HasValue
+            ? await veterinerServisi.HizmeteGoreListeleAsync(model.HizmetId.Value)
+            : [];
         model.EvcilHayvanlar = pets.Select(item =>
             new SelectListItem($"{item.Ad} — {item.Sahip.Ad} {item.Sahip.Soyad}", item.Id.ToString())).ToList();
         model.Veterinerler = veterinarians.Select(item =>

@@ -71,7 +71,8 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
             DogumTarihi = hayvan.DogumTarihi,
             Kilo = hayvan.Kilo,
             Cinsiyet = hayvan.Cinsiyet,
-            Notlar = hayvan.Notlar
+            Notlar = hayvan.Notlar,
+            MevcutFotoYolu = hayvan.FotoYolu
         };
         await SahipSecenekleriniDoldurAsync(model);
         return View("Form", model);
@@ -86,30 +87,40 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         model.SahipId = ownerId ?? string.Empty;
         if (!ModelState.IsValid)
         {
-            await SahipSecenekleriniDoldurAsync(model);
+            await FormSecenekleriniDoldurAsync(model, ownerId);
             return View("Form", model);
         }
 
-        var saved = await evcilHayvanServisi.HayvanKaydetAsync(new EvcilHayvan
+        try
         {
-            Id = model.Id,
-            SahipId = model.SahipId,
-            Ad = model.Ad,
-            Tur = model.Tur,
-            Irk = model.Irk,
-            DogumTarihi = model.DogumTarihi,
-            Kilo = model.Kilo,
-            Cinsiyet = model.Cinsiyet,
-            Notlar = model.Notlar
-        }, isAdmin ? null : ownerId);
-        if (!saved)
+            var saved = await evcilHayvanServisi.HayvanKaydetAsync(new EvcilHayvan
+            {
+                Id = model.Id,
+                SahipId = model.SahipId,
+                Ad = model.Ad,
+                Tur = model.Tur,
+                Irk = model.Irk,
+                DogumTarihi = model.DogumTarihi,
+                Kilo = model.Kilo,
+                Cinsiyet = model.Cinsiyet,
+                Notlar = model.Notlar
+            }, model.Foto, isAdmin ? null : ownerId);
+            if (!saved)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Hayvan kaydı kaydedilemedi. Sahip seçimini ve kayıt yetkinizi kontrol edin.");
+                await FormSecenekleriniDoldurAsync(model, ownerId);
+                return View("Form", model);
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (InvalidDataException exception)
         {
-            ModelState.AddModelError(string.Empty, "Hayvan kaydı kaydedilemedi. Sahip seçimini ve kayıt yetkinizi kontrol edin.");
-            await SahipSecenekleriniDoldurAsync(model);
+            ModelState.AddModelError(nameof(model.Foto), exception.Message);
+            await FormSecenekleriniDoldurAsync(model, ownerId);
             return View("Form", model);
         }
-
-        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
@@ -218,6 +229,16 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         var members = await evcilHayvanServisi.UyeHesaplariniListeleAsync();
         model.Sahipler = members.Select(item =>
             new SelectListItem($"{item.Ad} {item.Soyad} ({item.Email})", item.Id)).ToList();
+    }
+
+    private async Task FormSecenekleriniDoldurAsync(EvcilHayvanFormViewModel model, string? sahipId)
+    {
+        await SahipSecenekleriniDoldurAsync(model);
+        if (model.Id > 0)
+        {
+            var existingPet = await evcilHayvanServisi.HayvanGetirAsync(model.Id, sahipId);
+            model.MevcutFotoYolu = existingPet?.FotoYolu;
+        }
     }
 
     private async Task AsiSecenekleriniDoldurAsync(AsiKaydiFormViewModel model)
