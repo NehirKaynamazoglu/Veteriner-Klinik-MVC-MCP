@@ -8,7 +8,7 @@
     <div class="page-heading">
         <div>
             <h1>Aşı Kayıtları</h1>
-            <p>@(User.IsInRole("Admin") ? "Tüm hastaların aşı geçmişi." : "Size ait hayvanların aşı geçmişi.")</p>
+            <p>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Tüm hastaların aşı geçmişi." : "Size ait hayvanların aşı geçmişi.")</p>
         </div>
         <a class="btn btn-primary" asp-action="AsiOlustur">Aşı Kaydı Ekle</a>
     </div>

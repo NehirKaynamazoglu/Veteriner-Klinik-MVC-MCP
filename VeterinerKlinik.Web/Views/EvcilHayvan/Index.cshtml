@@ -15,7 +15,7 @@
     <div class="page-heading">
         <div>
             <h1>Evcil Hayvanlar</h1>
-            <p>@(User.IsInRole("Admin") ? "Tüm hasta kayıtları." : "Size ait evcil hayvan kayıtları.")</p>
+            <p>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Tüm hasta kayıtları." : "Size ait evcil hayvan kayıtları.")</p>
         </div>
         <form asp-action="Index" method="get" class="search-bar">
             <label class="visually-hidden" for="arama">Evcil hayvan ara</label>

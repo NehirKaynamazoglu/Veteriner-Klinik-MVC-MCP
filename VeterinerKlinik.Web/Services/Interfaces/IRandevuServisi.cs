@@ -15,7 +15,16 @@ public interface IRandevuServisi
         DateTime baslangicYerel,
         string? sikayet,
         string kullaniciId,
-        bool yoneticiMi);
+        bool yoneticiMi,
+        CancellationToken cancellationToken = default);
+    Task<Randevu?> OlusturApiAsync(
+        int evcilHayvanId,
+        int veterinerId,
+        int hizmetId,
+        DateTime baslangicYerel,
+        string? sikayet,
+        string uyeId,
+        CancellationToken cancellationToken = default);
     Task<bool> DurumGuncelleAsync(
         int randevuId,
         RandevuDurumu yeniDurum,

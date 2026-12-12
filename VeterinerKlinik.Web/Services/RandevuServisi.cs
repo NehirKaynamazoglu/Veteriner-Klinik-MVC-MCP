@@ -49,38 +49,77 @@ public class RandevuServisi(
         DateTime baslangicYerel,
         string? sikayet,
         string kullaniciId,
-        bool yoneticiMi)
+        bool yoneticiMi,
+        CancellationToken cancellationToken = default) =>
+        await RandevuOlusturAsync(
+            evcilHayvanId,
+            veterinerId,
+            hizmetId,
+            baslangicYerel,
+            sikayet,
+            kullaniciId,
+            yoneticiMi,
+            cancellationToken) is not null;
+
+    public Task<Randevu?> OlusturApiAsync(
+        int evcilHayvanId,
+        int veterinerId,
+        int hizmetId,
+        DateTime baslangicYerel,
+        string? sikayet,
+        string uyeId,
+        CancellationToken cancellationToken = default) =>
+        RandevuOlusturAsync(
+            evcilHayvanId,
+            veterinerId,
+            hizmetId,
+            baslangicYerel,
+            sikayet,
+            uyeId,
+            false,
+            cancellationToken);
+
+    private async Task<Randevu?> RandevuOlusturAsync(
+        int evcilHayvanId,
+        int veterinerId,
+        int hizmetId,
+        DateTime baslangicYerel,
+        string? sikayet,
+        string kullaniciId,
+        bool yoneticiMi,
+        CancellationToken cancellationToken)
     {
         var petExists = await dbContext.EvcilHayvanlar.AnyAsync(item =>
-            item.Id == evcilHayvanId && (yoneticiMi || item.SahipId == kullaniciId));
+            item.Id == evcilHayvanId && (yoneticiMi || item.SahipId == kullaniciId), cancellationToken);
         if (!petExists)
         {
-            return false;
+            return null;
         }
 
         var veterinarian = await dbContext.Veterinerler
             .Include(item => item.VeterinerHizmetler)
-            .FirstOrDefaultAsync(item => item.Id == veterinerId && item.AktifMi);
+            .FirstOrDefaultAsync(item => item.Id == veterinerId && item.AktifMi, cancellationToken);
         var service = await dbContext.Hizmetler
-            .FirstOrDefaultAsync(item => item.Id == hizmetId && item.AktifMi);
+            .FirstOrDefaultAsync(item => item.Id == hizmetId && item.AktifMi, cancellationToken);
         if (veterinarian is null
             || service is null
             || !veterinarian.VeterinerHizmetler.Any(item => item.HizmetId == hizmetId))
         {
-            return false;
+            return null;
         }
 
         var localStart = DateTime.SpecifyKind(baslangicYerel, DateTimeKind.Unspecified);
         var localEnd = localStart.AddMinutes(service.SureDakika);
         if (localStart <= DateTime.Now
-            || !await randevuKurallariServisi.SaatMusaitMiAsync(veterinerId, localStart, localEnd))
+            || !await randevuKurallariServisi.SaatMusaitMiAsync(
+                veterinerId, localStart, localEnd, cancellationToken: cancellationToken))
         {
-            return false;
+            return null;
         }
 
         var startUtc = TimeZoneInfo.ConvertTimeToUtc(localStart, TimeZoneInfo.Local);
         var endUtc = TimeZoneInfo.ConvertTimeToUtc(localEnd, TimeZoneInfo.Local);
-        dbContext.Randevular.Add(new Randevu
+        var appointment = new Randevu
         {
             EvcilHayvanId = evcilHayvanId,
             VeterinerId = veterinerId,
@@ -90,9 +129,10 @@ public class RandevuServisi(
             Ucret = service.Ucret,
             Durum = RandevuDurumu.Beklemede,
             Sikayet = sikayet?.Trim()
-        });
-        await dbContext.SaveChangesAsync();
-        return true;
+        };
+        dbContext.Randevular.Add(appointment);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return appointment;
     }
 
     public async Task<bool> DurumGuncelleAsync(

@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:5084
+@authCookie = paste-auth-cookie-here
+
+### Veteriner listesi
+GET {{baseUrl}}/api/veterinerler
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Uzmanlık, hizmet ve aktiflik filtreleri
+GET {{baseUrl}}/api/veterinerler?uzmanlik=cerrahi&hizmetId=1&aktifMi=true
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Hizmet ve tarihe göre uygun veterinerler / boş saat aralıkları
+GET {{baseUrl}}/api/randevular/uygunluk?hizmetId=1&tarih=2026-12-20
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Evcil hayvanın aşı geçmişi, yaklaşan ve geciken dozları
+GET {{baseUrl}}/api/evcilhayvanlar/1/asilar
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Hizmet türüne göre randevu ve ciro raporu (Admin/Veteriner)
+GET {{baseUrl}}/api/raporlar/hizmet-ciro
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Oturumdaki üyenin kendi randevuları; Admin/Veteriner için tüm randevular
+GET {{baseUrl}}/api/randevular
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Tek randevu
+GET {{baseUrl}}/api/randevular/1
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Randevu oluşturma (Üye kendi oturumuyla çağırır; Admin/Veteriner UyeId ekler)
+POST {{baseUrl}}/api/randevular
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "veterinerId": 1,
+  "hizmetId": 1,
+  "baslangicZamani": "2026-12-20T10:00:00+03:00",
+  "sikayet": "Kontrol muayenesi"
+}
+
+### Aşı endpointinde bulunmayan hayvan: 404
+GET {{baseUrl}}/api/evcilhayvanlar/999999/asilar
+Cookie: .AspNetCore.Identity.Application={{authCookie}}

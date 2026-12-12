@@ -8,7 +8,7 @@
     <form asp-action="Kaydet" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />
-        @if (User.IsInRole("Admin"))
+        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
         {
             <div class="mb-3">
                 <label asp-for="SahipId" class="form-label"></label>

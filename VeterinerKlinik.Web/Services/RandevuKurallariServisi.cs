@@ -12,7 +12,8 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
         int veterinerId,
         DateTime baslangicYerel,
         DateTime bitisYerel,
-        int? haricRandevuId = null)
+        int? haricRandevuId = null,
+        CancellationToken cancellationToken = default)
     {
         var baslangic = DateTime.SpecifyKind(baslangicYerel, DateTimeKind.Unspecified);
         var bitis = DateTime.SpecifyKind(bitisYerel, DateTimeKind.Unspecified);
@@ -28,7 +29,9 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
         var bitisUtc = TimeZoneInfo.ConvertTimeToUtc(bitis, TimeZoneInfo.Local);
         var veterinarian = await dbContext.Veterinerler
             .Include(item => item.Klinik)
-            .FirstOrDefaultAsync(item => item.Id == veterinerId && item.AktifMi && item.Klinik.AktifMi);
+            .FirstOrDefaultAsync(
+                item => item.Id == veterinerId && item.AktifMi && item.Klinik.AktifMi,
+                cancellationToken);
         if (veterinarian is null)
         {
             return false;
@@ -44,7 +47,7 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
             && item.BitisSaati >= endTime
             && (item.NobetciMi
                 || (startTime >= veterinarian.Klinik.AcilisSaati
-                    && endTime <= veterinarian.Klinik.KapanisSaati)));
+                    && endTime <= veterinarian.Klinik.KapanisSaati)), cancellationToken);
         if (!hasAvailability)
         {
             return false;
@@ -56,7 +59,7 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
             && item.Durum != RandevuDurumu.Reddedildi
             && item.Durum != RandevuDurumu.IptalEdildi
             && baslangicUtc < item.BitisZamani
-            && bitisUtc > item.BaslangicZamani);
+            && bitisUtc > item.BaslangicZamani, cancellationToken);
     }
 
     public bool DurumGecisiGecerliMi(RandevuDurumu mevcut, RandevuDurumu yeni) =>

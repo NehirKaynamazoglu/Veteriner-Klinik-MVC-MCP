@@ -9,12 +9,12 @@ using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Controllers;
 
-[Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Uye)]
+[Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
 public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Controller
 {
     public async Task<IActionResult> Index(string? arama)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         var hayvanlar = await evcilHayvanServisi.HayvanlariListeleAsync(sahipId);
         if (!string.IsNullOrWhiteSpace(arama))
         {
@@ -32,29 +32,30 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     public async Task<IActionResult> Detay(int id)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         var hayvan = await evcilHayvanServisi.HayvanGetirAsync(id, sahipId);
         return hayvan is null
             ? NotFound()
             : View(new EvcilHayvanDetayViewModel
             {
                 Hayvan = hayvan,
-                YoneticiMi = User.IsInRole(KullaniciRolleri.Admin)
+                YoneticiMi = YetkiliMi
             });
     }
 
-    public IActionResult Olustur()
+    public async Task<IActionResult> Olustur()
     {
         var model = new EvcilHayvanFormViewModel
         {
             SahipId = KullaniciId ?? string.Empty
         };
+        await SahipSecenekleriniDoldurAsync(model);
         return View("Form", model);
     }
 
     public async Task<IActionResult> Duzenle(int id)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         var hayvan = await evcilHayvanServisi.HayvanGetirAsync(id, sahipId);
         if (hayvan is null)
         {
@@ -82,8 +83,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Kaydet(EvcilHayvanFormViewModel model)
     {
-        var isAdmin = User.IsInRole(KullaniciRolleri.Admin);
-        var ownerId = isAdmin ? model.SahipId : KullaniciId;
+        var ownerId = YetkiliMi ? model.SahipId : KullaniciId;
         model.SahipId = ownerId ?? string.Empty;
         if (!ModelState.IsValid)
         {
@@ -104,7 +104,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
                 Kilo = model.Kilo,
                 Cinsiyet = model.Cinsiyet,
                 Notlar = model.Notlar
-            }, model.Foto, isAdmin ? null : ownerId);
+            }, model.Foto, YetkiliMi ? null : ownerId);
             if (!saved)
             {
                 ModelState.AddModelError(string.Empty,
@@ -127,7 +127,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         try
         {
             await evcilHayvanServisi.SilAsync(id, sahipId);
@@ -143,7 +143,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     public async Task<IActionResult> Asilar(int? evcilHayvanId)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         if (evcilHayvanId.HasValue
             && await evcilHayvanServisi.HayvanGetirAsync(evcilHayvanId.Value, sahipId) is null)
         {
@@ -166,7 +166,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     public async Task<IActionResult> AsiDuzenle(int id)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         var asi = await evcilHayvanServisi.AsiGetirAsync(id, sahipId);
         if (asi is null)
         {
@@ -191,7 +191,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AsiKaydet(AsiKaydiFormViewModel model)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         if (ModelState.IsValid)
         {
             var saved = await evcilHayvanServisi.AsiKaydetAsync(new AsiKaydi
@@ -218,10 +218,12 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
     }
 
     private string? KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+    private bool YetkiliMi =>
+        User.IsInRole(KullaniciRolleri.Admin) || User.IsInRole(KullaniciRolleri.Veteriner);
 
     private async Task SahipSecenekleriniDoldurAsync(EvcilHayvanFormViewModel model)
     {
-        if (!User.IsInRole(KullaniciRolleri.Admin))
+        if (!YetkiliMi)
         {
             return;
         }
@@ -243,7 +245,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     private async Task AsiSecenekleriniDoldurAsync(AsiKaydiFormViewModel model)
     {
-        var sahipId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
+        var sahipId = YetkiliMi ? null : KullaniciId;
         var pets = await evcilHayvanServisi.HayvanlariListeleAsync(sahipId);
         var veterinarians = await evcilHayvanServisi.AktifVeterinerleriListeleAsync();
         model.EvcilHayvanlar = pets.Select(item =>
