@@ -31,10 +31,6 @@ public class VeterinerServisi(
             .Include(item => item.Klinik)
             .FirstOrDefaultAsync(item => item.Id == id);
 
-    public Task<Veteriner?> KullaniciyaAitVeterineriGetirAsync(string kullaniciId) =>
-        dbContext.Veterinerler.AsNoTracking()
-            .FirstOrDefaultAsync(item => item.UygulamaKullanicisiId == kullaniciId);
-
     public Task<Veteriner?> YetkiliVeterineriGetirAsync(int veterinerId, string? kullaniciId, bool yoneticiMi) =>
         dbContext.Veterinerler.AsNoTracking()
             .FirstOrDefaultAsync(item =>

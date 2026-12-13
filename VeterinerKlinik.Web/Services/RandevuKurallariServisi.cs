@@ -69,8 +69,4 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
             RandevuDurumu.Onaylandi => yeni is RandevuDurumu.Tamamlandi or RandevuDurumu.IptalEdildi,
             _ => false
         };
-
-    public Task<bool> VeterinerKullanicisiMiAsync(int veterinerId, string kullaniciId) =>
-        dbContext.Veterinerler.AnyAsync(item =>
-            item.Id == veterinerId && item.UygulamaKullanicisiId == kullaniciId);
 }

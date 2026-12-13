@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
+using VeterinerKlinik.Web.Models.Enums;
 using VeterinerKlinik.Web.Models.ViewModels;
 using VeterinerKlinik.Web.Services.Interfaces;
 
@@ -11,34 +12,31 @@ public class RaporServisi(AppDbContext dbContext, IRandevuServisi randevuServisi
     {
         await randevuServisi.GecmisOnayliRandevulariTamamlaAsync();
 
-        var randevular = await dbContext.Randevular
+        var appointmentCounts = await dbContext.Randevular
             .AsNoTracking()
-            .Include(item => item.Hizmet)
-            .Include(item => item.Veteriner)
-            .ToListAsync();
-
-        var appointmentCounts = randevular
             .GroupBy(item => item.Durum)
             .Select(group => new RandevuDurumRaporu(group.Key, group.Count()))
-            .ToList();
+            .ToListAsync();
 
-        var serviceCounts = randevular
-            .Where(item => item.Hizmet != null)
+        var serviceCounts = await dbContext.Randevular
+            .AsNoTracking()
             .GroupBy(item => item.Hizmet!.Ad)
-            .Select(group => new HizmetRaporu(
-                group.Key,
-                group.Count(),
-                group.Where(item => item.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Tamamlandi)
-                    .Sum(item => item.Ucret)))
+            .Select(group => new
+            {
+                HizmetAdi = group.Key,
+                RandevuSayisi = group.Count(),
+                Ciro = group.Where(item => item.Durum == RandevuDurumu.Tamamlandi)
+                    .Sum(item => (decimal?)item.Ucret) ?? 0m
+            })
             .OrderByDescending(item => item.RandevuSayisi)
-            .ToList();
+            .ToListAsync();
 
-        var veterinarianCounts = randevular
-            .Where(item => item.Veteriner != null)
+        var veterinarianCounts = await dbContext.Randevular
+            .AsNoTracking()
             .GroupBy(item => item.Veteriner!.AdSoyad)
             .Select(group => new VeterinerRaporu(group.Key, group.Count()))
             .OrderByDescending(item => item.RandevuSayisi)
-            .ToList();
+            .ToListAsync();
 
         var today = DateOnly.FromDateTime(DateTime.Today);
 
@@ -56,12 +54,12 @@ public class RaporServisi(AppDbContext dbContext, IRandevuServisi randevuServisi
         return new RaporViewModel
         {
             ToplamHayvan = toplamHayvan,
-            ToplamRandevu = randevular.Count,
-            ToplamCiro = randevular
-                .Where(item => item.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Tamamlandi)
-                .Sum(item => item.Ucret),
+            ToplamRandevu = appointmentCounts.Sum(item => item.Adet),
+            ToplamCiro = serviceCounts.Sum(item => item.Ciro),
             RandevuDurumlari = appointmentCounts,
-            HizmetOzetleri = serviceCounts,
+            HizmetOzetleri = serviceCounts
+                .Select(item => new HizmetRaporu(item.HizmetAdi, item.RandevuSayisi, item.Ciro))
+                .ToList(),
             VeterinerOzetleri = veterinarianCounts,
             AsiUyarilari = vaccines
         };

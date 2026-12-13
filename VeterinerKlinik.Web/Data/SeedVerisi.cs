@@ -420,10 +420,10 @@ public static class SeedVerisi
         pet.Kilo = seed.Weight;
         var photoName = seed.Name switch
         {
-            "Badem" => "badem-french-bulldog.jpg",
-            "Duman" => "duman-british.jpg",
-            "Fıstık" => "fistik-tavsan.jpg",
-            "Karabaş" or "Pati" => "kopek-genel.jpg",
+            "Badem" => "badem-french-bulldog.webp",
+            "Duman" => "duman-british.avif",
+            "Fıstık" => "fistik-tavsan.avif",
+            "Karabaş" or "Pati" => "kopek-genel.avif",
             "Limon" => "limon-kus.jpg",
             "Misket" or "Zeytin" => "tekir-kedi.png",
             "Tarçın" => "van-kedisi.png",

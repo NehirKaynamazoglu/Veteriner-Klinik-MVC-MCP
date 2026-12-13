@@ -1,37 +1,24 @@
 using System.Diagnostics;
 using System.Globalization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using VeterinerKlinik.Web.Data;
+using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinik.Web.Models;
 using VeterinerKlinik.Web.Models.Enums;
 using VeterinerKlinik.Web.Models.ViewModels;
+using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Controllers;
 
-public class HomeController(AppDbContext dbContext) : Controller
+public class HomeController(
+    IKlinikServisi klinikServisi,
+    IHizmetServisi hizmetServisi) : Controller
 {
     public async Task<IActionResult> Index()
     {
-        var clinic = await dbContext.Klinikler
-            .AsNoTracking()
-            .Where(item => item.AktifMi)
+        var clinic = (await klinikServisi.ListeleAsync(aktifler: true))
             .OrderBy(item => item.Id)
-            .FirstOrDefaultAsync();
-
-        var services = await dbContext.Hizmetler
-            .AsNoTracking()
-            .Where(item => item.AktifMi)
-            .OrderBy(item => item.Ad)
-            .Select(item => new
-            {
-                Ad = item.Ad,
-                item.Aciklama,
-                SureDakika = item.SureDakika,
-                item.Ucret
-            })
-            .ToListAsync();
+            .FirstOrDefault();
+        var services = await hizmetServisi.ListeleAsync(aktifler: true);
 
         var serviceViewModels = services
             .Select(item => new HizmetOzetViewModel

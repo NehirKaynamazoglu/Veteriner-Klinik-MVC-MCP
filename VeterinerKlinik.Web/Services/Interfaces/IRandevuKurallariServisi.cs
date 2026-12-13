@@ -12,5 +12,4 @@ public interface IRandevuKurallariServisi
         int? haricRandevuId = null,
         CancellationToken cancellationToken = default);
     bool DurumGecisiGecerliMi(RandevuDurumu mevcut, RandevuDurumu yeni);
-    Task<bool> VeterinerKullanicisiMiAsync(int veterinerId, string kullaniciId);
 }

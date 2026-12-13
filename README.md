@@ -69,4 +69,4 @@ Yönetici hesabı `nehirkaynamazoglu@gmail.com` adresiyle hazırlanır; ayrıca 
 - `20261210113221_VeterinerHizmetTalepleri`, `20261210120000_RandevuDurumSirasi` ve `20261210132051_RandevuMuayeneNotu` migration'larını uygulamak için proje kökünde `dotnet ef database update --project VeterinerKlinik.Web` komutunu çalıştırın. Durum sırası migration'ı eski enum değerlerini korumalı olarak yeniden eşler.
 - Tamamlanmış randevularda muayene notu veteriner/Admin tarafından kaydedilebilir. Rapor ciro hesabı yalnızca `Tamamlandi` durumundaki randevu ücretlerini gerçekleşen ciroya dahil eder.
 - Hayvan fotoğrafları `.jpg`, `.jpeg`, `.png` veya `.webp` biçiminde, en fazla 5 MB olacak şekilde `wwwroot/images/` altına kaydedilir. Fotoğraf bulunmaması halinde varsayılan yer tutucu gösterilir.
-- Bulunamayan sayfalar Türkçe 404 ekranına yönlendirilir. Ana sayfadaki klinik ve hizmet görselleri `wwwroot/images` altındaki JPG dosyalarından sunulur.
+- Bulunamayan sayfalar Türkçe 404 ekranına yönlendirilir. Ana sayfadaki klinik ve hizmet görselleri `wwwroot/images` altındaki JPG ve WebP dosyalarından sunulur.
