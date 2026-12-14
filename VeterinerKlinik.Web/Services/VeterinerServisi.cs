@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models.Entities;
+using VeterinerKlinik.Web.Models.ViewModels;
 using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Services;
@@ -18,9 +19,32 @@ public class VeterinerServisi(
             .OrderBy(item => item.AdSoyad)
             .ToListAsync();
 
-    public async Task<IReadOnlyList<Veteriner>> HizmeteGoreListeleAsync(int hizmetId) =>
+    public async Task<SayfaliListe<Veteriner>> SayfaliListeleAsync(
+        bool aktifler, string? arama, int sayfa, CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Veterinerler.AsNoTracking()
+            .Include(item => item.Klinik)
+            .Include(item => item.UygulamaKullanicisi)
+            .Where(item => !aktifler || item.AktifMi);
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            var pattern = SorguSayfalama.ILikeDeseni(arama);
+            query = query.Where(item =>
+                EF.Functions.ILike(item.AdSoyad, pattern, "\\")
+                || EF.Functions.ILike(item.UzmanlikAlani, pattern, "\\")
+                || (item.UygulamaKullanicisi.Email != null
+                    && EF.Functions.ILike(item.UygulamaKullanicisi.Email, pattern, "\\")));
+        }
+
+        return await SorguSayfalama.SayfalaAsync(
+            query.OrderBy(item => item.AdSoyad), arama, sayfa, cancellationToken: cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Veteriner>> HizmeteGoreListeleAsync(
+        int hizmetId, string? kullaniciId = null) =>
         await dbContext.Veterinerler.AsNoTracking()
             .Where(item => item.AktifMi
+                && (kullaniciId == null || item.UygulamaKullanicisiId == kullaniciId)
                 && item.VeterinerHizmetler.Any(match =>
                     match.HizmetId == hizmetId && match.Hizmet.AktifMi))
             .OrderBy(item => item.AdSoyad)

@@ -5,10 +5,10 @@
 
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
-    <form asp-action="Kaydet" method="post" enctype="multipart/form-data">
+    <form asp-controller="EvcilHayvan" asp-action="Kaydet" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />
-        @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+        @if (User.IsInRole("Admin"))
         {
             <div class="mb-3">
                 <label asp-for="SahipId" class="form-label"></label>
@@ -19,6 +19,10 @@
         else
         {
             <input asp-for="SahipId" type="hidden" />
+            @if (User.IsInRole("Veteriner"))
+            {
+                <p class="form-text">Hasta sahibi bu kayıtta değiştirilemez.</p>
+            }
         }
         <div class="mb-3">
             <label asp-for="Ad" class="form-label"></label>
@@ -51,7 +55,7 @@
         </div>
         <div class="mb-3">
             <label asp-for="Kilo" class="form-label"></label>
-            <input asp-for="Kilo" class="form-control" />
+            <input asp-for="Kilo" type="number" min="0.01" max="999.99" step="0.01" class="form-control" />
             <span asp-validation-for="Kilo" class="field-validation"></span>
         </div>
         <div class="mb-3">
@@ -69,6 +73,6 @@
             }
         </div>
         <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-action="Index" class="btn btn-soft">Vazgeç</a>
+        <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-soft">Vazgeç</a>
     </form>
 </section>

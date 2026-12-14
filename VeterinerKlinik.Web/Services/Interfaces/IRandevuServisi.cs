@@ -1,13 +1,16 @@
 using VeterinerKlinik.Web.Models.Entities;
 using VeterinerKlinik.Web.Models.Enums;
+using VeterinerKlinik.Web.Models.ViewModels;
 
 namespace VeterinerKlinik.Web.Services.Interfaces;
 
 public interface IRandevuServisi
 {
-    Task GecmisOnayliRandevulariTamamlaAsync();
-    Task<IReadOnlyList<Randevu>> ListeleAsync(string kullaniciId, string rol);
-    Task<Randevu?> GetirAsync(int id, string kullaniciId, string rol);
+    Task GecmisOnayliRandevulariTamamlaAsync(CancellationToken cancellationToken = default);
+    Task<SayfaliListe<Randevu>> SayfaliListeleAsync(
+        string kullaniciId, string rol, string? arama, int sayfa, CancellationToken cancellationToken = default);
+    Task<Randevu?> GetirAsync(
+        int id, string kullaniciId, string rol, CancellationToken cancellationToken = default);
     Task<bool> OlusturAsync(
         int evcilHayvanId,
         int veterinerId,
@@ -15,7 +18,7 @@ public interface IRandevuServisi
         DateTime baslangicYerel,
         string? sikayet,
         string kullaniciId,
-        bool yoneticiMi,
+        string rol,
         CancellationToken cancellationToken = default);
     Task<Randevu?> OlusturApiAsync(
         int evcilHayvanId,
@@ -23,7 +26,9 @@ public interface IRandevuServisi
         int hizmetId,
         DateTime baslangicYerel,
         string? sikayet,
-        string uyeId,
+        string kullaniciId,
+        string rol,
+        string? uyeId,
         CancellationToken cancellationToken = default);
     Task<bool> DurumGuncelleAsync(
         int randevuId,

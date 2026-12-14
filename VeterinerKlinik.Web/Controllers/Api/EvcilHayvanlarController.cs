@@ -19,19 +19,17 @@ public sealed class EvcilHayvanlarController(IApiSorguServisi apiSorguServisi) :
     public async Task<ActionResult<EvcilHayvanAsiApiDto>> Asilar(
         int id, CancellationToken cancellationToken)
     {
-        var ownerId = await apiSorguServisi.HayvanSahibiniGetirAsync(id, cancellationToken);
-        if (ownerId is null)
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null)
         {
-            return NotFound();
+            return Unauthorized();
         }
 
-        if (User.IsInRole(KullaniciRolleri.Uye)
-            && !string.Equals(ownerId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal))
-        {
-            return Forbid();
-        }
-
-        var vaccinations = await apiSorguServisi.AsiGecmisiniGetirAsync(id, cancellationToken);
+        var role = User.IsInRole(KullaniciRolleri.Admin)
+            ? KullaniciRolleri.Admin
+            : User.IsInRole(KullaniciRolleri.Veteriner) ? KullaniciRolleri.Veteriner : KullaniciRolleri.Uye;
+        var vaccinations = await apiSorguServisi.AsiGecmisiniGetirAsync(
+            id, userId, role, cancellationToken);
         return vaccinations is null ? NotFound() : Ok(vaccinations);
     }
 }

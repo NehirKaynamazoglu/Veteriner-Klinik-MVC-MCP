@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol.Server;
 using System.Text.Json.Serialization;
 using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models.Entities;
+using VeterinerKlinik.Web.Models.Enums;
 using VeterinerKlinik.Web.Services;
 using VeterinerKlinik.Web.Services.Interfaces;
 
@@ -12,8 +14,12 @@ builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithToolsFromAssembly();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IApiSorguServisi, ApiSorguServisi>();
+builder.Services.AddScoped<IKullaniciVeriErisimiServisi, KullaniciVeriErisimiServisi>();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
 builder.Services.AddScoped<IHizmetServisi, HizmetServisi>();
 builder.Services.AddScoped<IVeterinerServisi, VeterinerServisi>();
@@ -44,6 +50,12 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddErrorDescriber<TurkishIdentityErrorDescriber>();
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpAuthenticatedRoles", policy =>
+        policy.RequireRole(KullaniciRolleri.Admin, KullaniciRolleri.Veteriner, KullaniciRolleri.Uye));
+});
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Hesap/Giris";
@@ -51,7 +63,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Hesap/Cikis";
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api")
+            || context.Request.Path.StartsWithSegments("/mcp"))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -62,7 +75,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api"))
+        if (context.Request.Path.StartsWithSegments("/api")
+            || context.Request.Path.StartsWithSegments("/mcp"))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -82,7 +96,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseWhen(
-    context => !context.Request.Path.StartsWithSegments("/api"),
+    context => !context.Request.Path.StartsWithSegments("/api")
+        && !context.Request.Path.StartsWithSegments("/mcp"),
     branch => branch.UseStatusCodePagesWithReExecute("/Home/SayfaBulunamadi"));
 app.UseHttpsRedirection();
 app.UseStaticFiles();
@@ -93,6 +108,7 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapMcp("/mcp").RequireAuthorization("McpAuthenticatedRoles");
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

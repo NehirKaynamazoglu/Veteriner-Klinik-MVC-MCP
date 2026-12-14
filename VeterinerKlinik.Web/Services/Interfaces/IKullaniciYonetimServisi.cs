@@ -1,8 +1,11 @@
+using VeterinerKlinik.Web.Models.ViewModels;
+
 namespace VeterinerKlinik.Web.Services.Interfaces;
 
 public interface IKullaniciYonetimServisi
 {
-    Task<IReadOnlyList<KullaniciYonetimKaydi>> ListeleAsync();
+    Task<SayfaliListe<KullaniciYonetimKaydi>> SayfaliListeleAsync(
+        string? arama, int sayfa, CancellationToken cancellationToken = default);
     Task<KullaniciYonetimKaydi?> GetirAsync(string id);
     Task OlusturAsync(
         string ad,

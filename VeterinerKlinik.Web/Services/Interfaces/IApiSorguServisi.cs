@@ -10,16 +10,18 @@ public interface IApiSorguServisi
     Task<IReadOnlyList<VeterinerUygunlukApiDto>?> UygunluguGetirAsync(
         int hizmetId, DateOnly tarih, CancellationToken cancellationToken);
 
-    Task<string?> HayvanSahibiniGetirAsync(int evcilHayvanId, CancellationToken cancellationToken);
+    Task<string?> HayvanSahibiniGetirAsync(
+        int evcilHayvanId, string? kullaniciId, string rol, CancellationToken cancellationToken);
 
     Task<EvcilHayvanAsiApiDto?> AsiGecmisiniGetirAsync(
-        int evcilHayvanId, CancellationToken cancellationToken);
+        int evcilHayvanId, string? kullaniciId, string rol, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<HizmetCiroApiDto>> HizmetCiroRaporuGetirAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<HizmetCiroApiDto>> HizmetCiroRaporuGetirAsync(
+        string? kullaniciId, string rol, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RandevuApiDto>> RandevulariGetirAsync(
-        string? uyeId, CancellationToken cancellationToken);
+        string? kullaniciId, string rol, CancellationToken cancellationToken);
 
     Task<RandevuApiDto?> RandevuGetirAsync(
-        int id, string? uyeId, CancellationToken cancellationToken);
+        int id, string? kullaniciId, string rol, CancellationToken cancellationToken);
 }

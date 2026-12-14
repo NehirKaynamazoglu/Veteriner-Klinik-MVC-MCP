@@ -1,4 +1,4 @@
-@model IReadOnlyList<VeterinerKlinik.Web.Models.Entities.AsiKaydi>
+@model VeterinerKlinik.Web.Models.ViewModels.SayfaliListe<VeterinerKlinik.Web.Models.Entities.AsiKaydi>
 @{
     ViewData["Title"] = "Aşı Kayıtları";
     var today = DateOnly.FromDateTime(DateTime.Today);
@@ -8,11 +8,26 @@
     <div class="page-heading">
         <div>
             <h1>Aşı Kayıtları</h1>
-            <p>@(User.IsInRole("Admin") || User.IsInRole("Veteriner") ? "Tüm hastaların aşı geçmişi." : "Size ait hayvanların aşı geçmişi.")</p>
+            <p>@(User.IsInRole("Admin") ? "Tüm hastaların aşı geçmişi." : User.IsInRole("Veteriner") ? "Kendinize atanmış hastaların aşı geçmişi." : "Size ait hayvanların aşı geçmişi.")</p>
         </div>
         <a class="btn btn-primary" asp-action="AsiOlustur">Aşı Kaydı Ekle</a>
     </div>
-    @if (Model.Count == 0)
+    @if (TempData["Bilgi"] is string bilgi)
+    {
+        <p class="alert alert-success" role="status">@bilgi</p>
+    }
+    @if (TempData["Hata"] is string hata)
+    {
+        <p class="alert alert-warning" role="alert">@hata</p>
+    }
+    <form asp-action="Asilar" method="get" class="search-bar">
+        <input type="hidden" name="evcilHayvanId" value="@ViewData["EvcilHayvanId"]" />
+        <label class="visually-hidden" for="arama">Aşı kaydı ara</label>
+        <input id="arama" name="arama" value="@(ViewData["Arama"])" class="form-control" placeholder="Hayvan, sahip, aşı veya veteriner ara" />
+        <button type="submit" class="btn btn-soft">Ara</button>
+        <a asp-action="Asilar" asp-route-evcilHayvanId="@ViewData["EvcilHayvanId"]" class="btn btn-soft">Temizle</a>
+    </form>
+    @if (Model.Kayitlar.Count == 0)
     {
         <p class="empty-state">Aşı kaydı bulunmuyor.</p>
     }
@@ -22,7 +37,7 @@
             <table class="table management-table">
                 <thead><tr><th>Hayvan</th><th>Sahip</th><th>Aşı</th><th>Uygulama</th><th>Sonraki doz</th><th>Veteriner</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var asi in Model)
+                    @foreach (var asi in Model.Kayitlar)
                     {
                         <tr>
                             <td><a asp-action="Detay" asp-route-id="@asi.EvcilHayvanId">@asi.EvcilHayvan.Ad</a></td>
@@ -49,11 +64,22 @@
                                 }
                             </td>
                             <td>@asi.Veteriner.AdSoyad</td>
-                            <td><a asp-action="AsiDuzenle" asp-route-id="@asi.Id">Düzenle</a></td>
+                            <td>
+                                <div class="button-group">
+                                    <a asp-action="AsiDuzenle" asp-route-id="@asi.Id">Düzenle</a>
+                                    <form asp-action="AsiSil" method="post"
+                                          onsubmit="return confirm('Bu aşı kaydını silmek istiyor musunuz?');">
+                                        <input type="hidden" name="id" value="@asi.Id" />
+                                        <input type="hidden" name="evcilHayvanId" value="@ViewData["EvcilHayvanId"]" />
+                                        <button type="submit" class="btn btn-danger-soft">Sil</button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
     }
+    @await Html.PartialAsync("_Sayfalama", Model)
 </section>

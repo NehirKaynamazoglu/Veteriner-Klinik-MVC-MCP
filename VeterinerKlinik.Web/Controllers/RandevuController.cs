@@ -15,27 +15,18 @@ public class RandevuController(
     IVeterinerServisi veterinerServisi,
     IHizmetServisi hizmetServisi) : Controller
 {
-    public async Task<IActionResult> Index(string? arama)
+    public async Task<IActionResult> Index(
+        string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
-        var randevular = await randevuServisi.ListeleAsync(KullaniciId, AktifRol);
-        if (!string.IsNullOrWhiteSpace(arama))
-        {
-            randevular = randevular.Where(randevu =>
-                randevu.EvcilHayvan.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || randevu.EvcilHayvan.Sahip.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || randevu.EvcilHayvan.Sahip.Soyad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || randevu.Veteriner.AdSoyad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || randevu.Hizmet.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || randevu.Durum.ToString().Contains(arama, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
+        var randevular = await randevuServisi.SayfaliListeleAsync(
+            KullaniciId, AktifRol, arama, page, cancellationToken);
         ViewData["Arama"] = arama;
         return View(randevular);
     }
 
-    public async Task<IActionResult> Detay(int id)
+    public async Task<IActionResult> Detay(int id, CancellationToken cancellationToken = default)
     {
-        var randevu = await randevuServisi.GetirAsync(id, KullaniciId, AktifRol);
+        var randevu = await randevuServisi.GetirAsync(id, KullaniciId, AktifRol, cancellationToken);
         if (randevu is null)
         {
             return NotFound();
@@ -51,7 +42,7 @@ public class RandevuController(
         });
     }
 
-    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Uye)]
+    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
     public async Task<IActionResult> Olustur()
     {
         var model = new RandevuFormViewModel();
@@ -61,7 +52,7 @@ public class RandevuController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Uye)]
+    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
     public async Task<IActionResult> Kaydet(RandevuFormViewModel model)
     {
         if (ModelState.IsValid)
@@ -73,7 +64,8 @@ public class RandevuController(
                 model.BaslangicZamani,
                 model.Sikayet,
                 KullaniciId,
-                User.IsInRole(KullaniciRolleri.Admin));
+                AktifRol,
+                HttpContext.RequestAborted);
             if (saved)
             {
                 TempData["Bilgi"] = "Randevu isteğiniz oluşturuldu.";
@@ -89,10 +81,11 @@ public class RandevuController(
     }
 
     [HttpGet]
-    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Uye)]
+    [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
     public async Task<IActionResult> VeterinerSecenekleri(int hizmetId)
     {
-        var veterinarians = await veterinerServisi.HizmeteGoreListeleAsync(hizmetId);
+        var veterinarians = await veterinerServisi.HizmeteGoreListeleAsync(
+            hizmetId, User.IsInRole(KullaniciRolleri.Veteriner) ? KullaniciId : null);
         return Json(veterinarians.Select(item => new { id = item.Id, ad = item.AdSoyad }));
     }
 
@@ -160,11 +153,11 @@ public class RandevuController(
 
     private async Task SecenekleriDoldurAsync(RandevuFormViewModel model)
     {
-        var ownerId = User.IsInRole(KullaniciRolleri.Admin) ? null : KullaniciId;
-        var pets = await evcilHayvanServisi.HayvanlariListeleAsync(ownerId);
+        var pets = await evcilHayvanServisi.HayvanlariListeleAsync(KullaniciId, AktifRol);
         var services = await hizmetServisi.ListeleAsync(true);
         var veterinarians = model.HizmetId.HasValue
-            ? await veterinerServisi.HizmeteGoreListeleAsync(model.HizmetId.Value)
+            ? await veterinerServisi.HizmeteGoreListeleAsync(
+                model.HizmetId.Value, User.IsInRole(KullaniciRolleri.Veteriner) ? KullaniciId : null)
             : [];
         model.EvcilHayvanlar = pets.Select(item =>
             new SelectListItem($"{item.Ad} — {item.Sahip.Ad} {item.Sahip.Soyad}", item.Id.ToString())).ToList();

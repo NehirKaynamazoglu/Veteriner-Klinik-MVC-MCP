@@ -13,17 +13,9 @@ public class KullaniciController(
     IKullaniciYonetimServisi kullaniciServisi,
     IKlinikServisi klinikServisi) : Controller
 {
-    public async Task<IActionResult> Index(string? arama)
+    public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
-        var users = await kullaniciServisi.ListeleAsync();
-        if (!string.IsNullOrWhiteSpace(arama))
-        {
-            users = users.Where(user =>
-                Eslesiyor(user.Ad, arama)
-                || Eslesiyor(user.Soyad, arama)
-                || Eslesiyor(user.Eposta, arama)).ToList();
-        }
-
+        var users = await kullaniciServisi.SayfaliListeleAsync(arama, page, cancellationToken);
         ViewData["Arama"] = arama;
         return View(users);
     }
@@ -160,6 +152,4 @@ public class KullaniciController(
         model.Klinikler = klinikler.Select(item => new SelectListItem(item.Ad, item.Id.ToString())).ToList();
     }
 
-    private static bool Eslesiyor(string? deger, string arama) =>
-        deger?.Contains(arama, StringComparison.OrdinalIgnoreCase) == true;
 }

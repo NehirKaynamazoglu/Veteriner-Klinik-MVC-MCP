@@ -9,7 +9,9 @@ namespace VeterinerKlinik.Web.Services;
 
 public sealed class ApiSorguServisi(
     AppDbContext dbContext,
-    TimeProvider timeProvider) : IApiSorguServisi
+    TimeProvider timeProvider,
+    IKullaniciVeriErisimiServisi erisimServisi,
+    IRandevuServisi randevuServisi) : IApiSorguServisi
 {
     public async Task<IReadOnlyList<VeterinerApiDto>> VeterinerleriGetirAsync(
         string? uzmanlik, int? hizmetId, bool? aktifMi, CancellationToken cancellationToken)
@@ -22,8 +24,8 @@ public sealed class ApiSorguServisi(
 
         if (!string.IsNullOrWhiteSpace(uzmanlik))
         {
-            var search = uzmanlik.Trim().ToLower();
-            query = query.Where(item => item.UzmanlikAlani.ToLower().Contains(search));
+            var search = SorguSayfalama.ILikeDeseni(uzmanlik);
+            query = query.Where(item => EF.Functions.ILike(item.UzmanlikAlani, search, "\\"));
         }
 
         if (hizmetId.HasValue)
@@ -175,16 +177,17 @@ public sealed class ApiSorguServisi(
         return results;
     }
 
-    public Task<string?> HayvanSahibiniGetirAsync(int evcilHayvanId, CancellationToken cancellationToken) =>
-        dbContext.EvcilHayvanlar.AsNoTracking()
+    public Task<string?> HayvanSahibiniGetirAsync(
+        int evcilHayvanId, string? kullaniciId, string rol, CancellationToken cancellationToken) =>
+        erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
             .Where(item => item.Id == evcilHayvanId)
             .Select(item => item.SahipId)
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<EvcilHayvanAsiApiDto?> AsiGecmisiniGetirAsync(
-        int evcilHayvanId, CancellationToken cancellationToken)
+        int evcilHayvanId, string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
-        var pet = await dbContext.EvcilHayvanlar.AsNoTracking()
+        var pet = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
             .Where(item => item.Id == evcilHayvanId)
             .Select(item => new
             {
@@ -221,8 +224,10 @@ public sealed class ApiSorguServisi(
     }
 
     public async Task<IReadOnlyList<HizmetCiroApiDto>> HizmetCiroRaporuGetirAsync(
-        CancellationToken cancellationToken) =>
-        await dbContext.Randevular.AsNoTracking()
+        string? kullaniciId, string rol, CancellationToken cancellationToken)
+    {
+        await randevuServisi.GecmisOnayliRandevulariTamamlaAsync(cancellationToken);
+        return await erisimServisi.ErisimliRandevular(kullaniciId, rol).AsNoTracking()
             .GroupBy(item => new { item.HizmetId, item.Hizmet.Ad })
             .Select(group => new HizmetCiroApiDto(
                 group.Key.HizmetId,
@@ -233,28 +238,31 @@ public sealed class ApiSorguServisi(
                     .Sum(item => (decimal?)item.Ucret) ?? 0m))
             .OrderByDescending(item => item.ToplamRandevuSayisi)
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<RandevuApiDto>> RandevulariGetirAsync(
-        string? uyeId, CancellationToken cancellationToken)
+        string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
-        var appointments = await RandevuSorgusu()
-            .Where(item => uyeId == null || item.EvcilHayvan.SahipId == uyeId)
+        await randevuServisi.GecmisOnayliRandevulariTamamlaAsync(cancellationToken);
+        var appointments = await RandevuSorgusu(
+                erisimServisi.ErisimliRandevular(kullaniciId, rol))
             .OrderByDescending(item => item.BaslangicZamani)
             .ToListAsync(cancellationToken);
         return appointments.Select(RandevuyuDtoyaCevir).ToArray();
     }
 
     public async Task<RandevuApiDto?> RandevuGetirAsync(
-        int id, string? uyeId, CancellationToken cancellationToken)
+        int id, string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
-        var appointment = await RandevuSorgusu()
-            .FirstOrDefaultAsync(item => item.Id == id
-                && (uyeId == null || item.EvcilHayvan.SahipId == uyeId), cancellationToken);
+        await randevuServisi.GecmisOnayliRandevulariTamamlaAsync(cancellationToken);
+        var appointment = await RandevuSorgusu(
+                erisimServisi.ErisimliRandevular(kullaniciId, rol))
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
         return appointment is null ? null : RandevuyuDtoyaCevir(appointment);
     }
 
-    private IQueryable<Randevu> RandevuSorgusu() =>
-        dbContext.Randevular.AsNoTracking()
+    private static IQueryable<Randevu> RandevuSorgusu(IQueryable<Randevu> query) =>
+        query.AsNoTracking()
             .Include(item => item.EvcilHayvan)
             .Include(item => item.Veteriner)
             .Include(item => item.Hizmet);

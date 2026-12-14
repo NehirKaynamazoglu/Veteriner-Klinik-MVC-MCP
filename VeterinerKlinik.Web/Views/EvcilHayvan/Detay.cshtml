@@ -19,7 +19,7 @@
             <p class="pet-photo-placeholder pet-photo-placeholder-detail" aria-label="Fotoğraf yok">♡</p>
         }
         <div class="button-group">
-            <a class="btn btn-soft" asp-action="Duzenle" asp-route-id="@Model.Hayvan.Id">Düzenle</a>
+            <a class="btn btn-soft" asp-controller="EvcilHayvan" asp-action="Duzenle" asp-route-id="@Model.Hayvan.Id">Düzenle</a>
             <a class="btn btn-primary" asp-action="AsiOlustur" asp-route-evcilHayvanId="@Model.Hayvan.Id">Aşı Kaydı Ekle</a>
         </div>
     </div>

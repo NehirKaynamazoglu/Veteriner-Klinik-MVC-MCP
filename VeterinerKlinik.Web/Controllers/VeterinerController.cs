@@ -12,18 +12,10 @@ public class VeterinerController(
     IVeterinerServisi veterinerServisi,
     IKlinikServisi klinikServisi) : Controller
 {
-    public async Task<IActionResult> Index(string? arama)
+    public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
-        var veterinerler = await veterinerServisi.ListeleAsync(!User.IsInRole("Admin"));
-        if (!string.IsNullOrWhiteSpace(arama))
-        {
-            veterinerler = veterinerler.Where(veteriner =>
-                veteriner.AdSoyad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || veteriner.UzmanlikAlani.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || (veteriner.UygulamaKullanicisi.Email?.Contains(
-                    arama, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
-        }
-
+        var veterinerler = await veterinerServisi.SayfaliListeleAsync(
+            !User.IsInRole("Admin"), arama, page, cancellationToken);
         ViewData["Arama"] = arama;
         return View(veterinerler);
     }

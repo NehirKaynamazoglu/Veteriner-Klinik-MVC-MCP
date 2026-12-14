@@ -6,6 +6,7 @@ using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models.Entities;
 using VeterinerKlinik.Web.Models.Enums;
 using VeterinerKlinik.Web.Models;
+using VeterinerKlinik.Web.Models.ViewModels;
 using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Services;
@@ -13,14 +14,14 @@ namespace VeterinerKlinik.Web.Services;
 public class EvcilHayvanServisi(
     AppDbContext dbContext,
     UserManager<UygulamaKullanicisi> userManager,
-    IWebHostEnvironment environment) : IEvcilHayvanServisi
+    IWebHostEnvironment environment,
+    IKullaniciVeriErisimiServisi erisimServisi) : IEvcilHayvanServisi
 {
-    public async Task<IReadOnlyList<EvcilHayvan>> HayvanlariListeleAsync(string? sahipId)
+    public async Task<IReadOnlyList<EvcilHayvan>> HayvanlariListeleAsync(string? kullaniciId, string rol)
     {
-        var pets = await dbContext.EvcilHayvanlar.AsNoTracking()
+        var pets = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
             .Include(item => item.Sahip)
             .Include(item => item.AsiKayitlari)
-            .Where(item => sahipId == null || item.SahipId == sahipId)
             .OrderBy(item => item.Ad)
             .ToListAsync();
 
@@ -32,13 +33,40 @@ public class EvcilHayvanServisi(
         return pets;
     }
 
-    public async Task<EvcilHayvan?> HayvanGetirAsync(int id, string? sahipId)
+    public async Task<SayfaliListe<EvcilHayvan>> HayvanlariSayfalaAsync(
+        string? kullaniciId, string rol, string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
-        var pet = await dbContext.EvcilHayvanlar.AsNoTracking()
+        IQueryable<EvcilHayvan> query = erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
+            .Include(item => item.Sahip)
+            .Include(item => item.AsiKayitlari);
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            var pattern = SorguSayfalama.ILikeDeseni(arama);
+            query = query.Where(item =>
+                EF.Functions.ILike(item.Ad, pattern, "\\")
+                || EF.Functions.ILike(item.Tur, pattern, "\\")
+                || (item.Irk != null && EF.Functions.ILike(item.Irk, pattern, "\\"))
+                || EF.Functions.ILike(item.Sahip.Ad, pattern, "\\")
+                || EF.Functions.ILike(item.Sahip.Soyad, pattern, "\\"));
+        }
+
+        var result = await SorguSayfalama.SayfalaAsync(
+            query.OrderBy(item => item.Ad), arama, sayfa, cancellationToken: cancellationToken);
+        foreach (var pet in result.Kayitlar)
+        {
+            pet.FotoYolu = GecerliFotoYolunuGetir(pet.FotoYolu);
+        }
+
+        return result;
+    }
+
+    public async Task<EvcilHayvan?> HayvanGetirAsync(int id, string? kullaniciId, string rol)
+    {
+        var pet = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
             .Include(item => item.Sahip)
             .Include(item => item.AsiKayitlari)
                 .ThenInclude(item => item.Veteriner)
-            .FirstOrDefaultAsync(item => item.Id == id && (sahipId == null || item.SahipId == sahipId));
+            .FirstOrDefaultAsync(item => item.Id == id);
         if (pet is not null)
         {
             pet.FotoYolu = GecerliFotoYolunuGetir(pet.FotoYolu);
@@ -47,7 +75,8 @@ public class EvcilHayvanServisi(
         return pet;
     }
 
-    public async Task<bool> HayvanKaydetAsync(EvcilHayvan hayvan, IFormFile? foto, string? sahipId)
+    public async Task<bool> HayvanKaydetAsync(
+        EvcilHayvan hayvan, IFormFile? foto, string? kullaniciId, string rol)
     {
         var photoError = FotoDosyasiKurallari.YuklemeHatasi(foto);
         if (photoError is not null)
@@ -55,7 +84,27 @@ public class EvcilHayvanServisi(
             throw new InvalidDataException(photoError);
         }
 
-        var ownerId = sahipId ?? hayvan.SahipId;
+        var existing = hayvan.Id == 0
+            ? null
+            : await erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+                .FirstOrDefaultAsync(item => item.Id == hayvan.Id);
+        if (hayvan.Id > 0 && existing is null)
+        {
+            return false;
+        }
+
+        if (rol == KullaniciRolleri.Veteriner && existing is null)
+        {
+            return false;
+        }
+
+        var ownerId = rol switch
+        {
+            KullaniciRolleri.Admin => hayvan.SahipId,
+            KullaniciRolleri.Uye => kullaniciId,
+            KullaniciRolleri.Veteriner => existing!.SahipId,
+            _ => null
+        };
         if (string.IsNullOrWhiteSpace(ownerId))
         {
             return false;
@@ -74,8 +123,6 @@ public class EvcilHayvanServisi(
         }
         else
         {
-            var existing = await dbContext.EvcilHayvanlar.FirstOrDefaultAsync(item =>
-                item.Id == hayvan.Id && (sahipId == null || item.SahipId == sahipId));
             if (existing is null)
             {
                 return false;
@@ -122,10 +169,10 @@ public class EvcilHayvanServisi(
         return true;
     }
 
-    public async Task SilAsync(int id, string? sahipId)
+    public async Task SilAsync(int id, string? kullaniciId, string rol)
     {
-        var hayvan = await dbContext.EvcilHayvanlar.FirstOrDefaultAsync(item =>
-            item.Id == id && (sahipId == null || item.SahipId == sahipId))
+        var hayvan = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+            .FirstOrDefaultAsync(item => item.Id == id)
             ?? throw new InvalidOperationException("Evcil hayvan bulunamadı veya bu kaydı silme yetkiniz yok.");
         if (await dbContext.Randevular.AnyAsync(item => item.EvcilHayvanId == id)
             || await dbContext.AsiKayitlari.AnyAsync(item => item.EvcilHayvanId == id))
@@ -138,28 +185,59 @@ public class EvcilHayvanServisi(
         await dbContext.SaveChangesAsync();
     }
 
-    public async Task<IReadOnlyList<AsiKaydi>> AsilariListeleAsync(string? sahipId, int? evcilHayvanId = null) =>
-        await dbContext.AsiKayitlari.AsNoTracking()
+    public async Task<SayfaliListe<AsiKaydi>> AsilariSayfalaAsync(
+        string? kullaniciId,
+        string rol,
+        int? evcilHayvanId,
+        string? arama,
+        int sayfa,
+        CancellationToken cancellationToken = default)
+    {
+        var erisimliHayvanIdleri = erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+            .Select(item => item.Id);
+        var query = dbContext.AsiKayitlari.AsNoTracking()
             .Include(item => item.EvcilHayvan)
                 .ThenInclude(item => item.Sahip)
             .Include(item => item.Veteriner)
-            .Where(item => (sahipId == null || item.EvcilHayvan.SahipId == sahipId)
-                && (!evcilHayvanId.HasValue || item.EvcilHayvanId == evcilHayvanId))
-            .OrderByDescending(item => item.UygulamaTarihi)
-            .ToListAsync();
+            .Where(item => erisimliHayvanIdleri.Contains(item.EvcilHayvanId)
+                && (!evcilHayvanId.HasValue || item.EvcilHayvanId == evcilHayvanId.Value));
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            var pattern = SorguSayfalama.ILikeDeseni(arama);
+            query = query.Where(item =>
+                EF.Functions.ILike(item.AsiAdi, pattern, "\\")
+                || EF.Functions.ILike(item.EvcilHayvan.Ad, pattern, "\\")
+                || EF.Functions.ILike(item.EvcilHayvan.Sahip.Ad, pattern, "\\")
+                || EF.Functions.ILike(item.EvcilHayvan.Sahip.Soyad, pattern, "\\")
+                || EF.Functions.ILike(item.Veteriner.AdSoyad, pattern, "\\"));
+        }
 
-    public Task<AsiKaydi?> AsiGetirAsync(int id, string? sahipId) =>
+        return await SorguSayfalama.SayfalaAsync(
+            query.OrderByDescending(item => item.UygulamaTarihi),
+            arama,
+            sayfa,
+            cancellationToken: cancellationToken);
+    }
+
+    public Task<AsiKaydi?> AsiGetirAsync(int id, string? kullaniciId, string rol) =>
         dbContext.AsiKayitlari.AsNoTracking()
             .Include(item => item.EvcilHayvan)
-            .FirstOrDefaultAsync(item =>
-                item.Id == id && (sahipId == null || item.EvcilHayvan.SahipId == sahipId));
+            .FirstOrDefaultAsync(item => item.Id == id
+                && erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+                    .Any(hayvan => hayvan.Id == item.EvcilHayvanId));
 
-    public async Task<bool> AsiKaydetAsync(AsiKaydi asi, string? sahipId)
+    public async Task<bool> AsiKaydetAsync(AsiKaydi asi, string? kullaniciId, string rol)
     {
-        var petExists = await dbContext.EvcilHayvanlar.AnyAsync(item =>
-            item.Id == asi.EvcilHayvanId && (sahipId == null || item.SahipId == sahipId));
-        var veterinarianExists = await dbContext.Veterinerler.AnyAsync(item =>
-            item.Id == asi.VeterinerId && (sahipId == null || item.AktifMi));
+        var petExists = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+            .AnyAsync(item => item.Id == asi.EvcilHayvanId);
+        var veterinarianQuery = dbContext.Veterinerler.Where(item => item.AktifMi);
+        if (rol == KullaniciRolleri.Veteriner)
+        {
+            veterinarianQuery = veterinarianQuery.Where(item =>
+                item.UygulamaKullanicisiId == kullaniciId);
+        }
+
+        var veterinarianExists = await veterinarianQuery.AnyAsync(item => item.Id == asi.VeterinerId);
         if (!petExists || !veterinarianExists)
         {
             return false;
@@ -179,7 +257,8 @@ public class EvcilHayvanServisi(
         {
             var existing = await dbContext.AsiKayitlari.FirstOrDefaultAsync(item =>
                 item.Id == asi.Id
-                && (sahipId == null || item.EvcilHayvan.SahipId == sahipId));
+                && erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+                    .Any(hayvan => hayvan.Id == item.EvcilHayvanId));
             if (existing is null)
             {
                 return false;
@@ -197,17 +276,38 @@ public class EvcilHayvanServisi(
         return true;
     }
 
+    public async Task<bool> AsiSilAsync(int id, string? kullaniciId, string rol)
+    {
+        var vaccine = await dbContext.AsiKayitlari.FirstOrDefaultAsync(item =>
+            item.Id == id
+            && erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+                .Any(hayvan => hayvan.Id == item.EvcilHayvanId));
+        if (vaccine is null)
+        {
+            return false;
+        }
+
+        dbContext.AsiKayitlari.Remove(vaccine);
+        await dbContext.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<IReadOnlyList<UygulamaKullanicisi>> UyeHesaplariniListeleAsync()
     {
         var members = await userManager.GetUsersInRoleAsync(KullaniciRolleri.Uye);
         return members.OrderBy(item => item.Ad).ThenBy(item => item.Soyad).ToList();
     }
 
-    public async Task<IReadOnlyList<Veteriner>> AktifVeterinerleriListeleAsync() =>
-        await dbContext.Veterinerler.AsNoTracking()
-            .Where(item => item.AktifMi)
-            .OrderBy(item => item.AdSoyad)
-            .ToListAsync();
+    public async Task<IReadOnlyList<Veteriner>> AsiVeterinerleriniListeleAsync(string? kullaniciId, string rol)
+    {
+        var query = dbContext.Veterinerler.AsNoTracking().Where(item => item.AktifMi);
+        if (rol == KullaniciRolleri.Veteriner)
+        {
+            query = query.Where(item => item.UygulamaKullanicisiId == kullaniciId);
+        }
+
+        return await query.OrderBy(item => item.AdSoyad).ToListAsync();
+    }
 
     private string? GecerliFotoYolunuGetir(string? fotoYolu)
     {

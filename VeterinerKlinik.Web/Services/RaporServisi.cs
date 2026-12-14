@@ -6,20 +6,23 @@ using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Services;
 
-public class RaporServisi(AppDbContext dbContext, IRandevuServisi randevuServisi) : IRaporServisi
+public class RaporServisi(
+    AppDbContext dbContext,
+    IRandevuServisi randevuServisi,
+    IKullaniciVeriErisimiServisi erisimServisi) : IRaporServisi
 {
-    public async Task<RaporViewModel> RaporuGetirAsync()
+    public async Task<RaporViewModel> RaporuGetirAsync(
+        string kullaniciId, string rol, CancellationToken cancellationToken = default)
     {
-        await randevuServisi.GecmisOnayliRandevulariTamamlaAsync();
+        await randevuServisi.GecmisOnayliRandevulariTamamlaAsync(cancellationToken);
+        var appointments = erisimServisi.ErisimliRandevular(kullaniciId, rol).AsNoTracking();
 
-        var appointmentCounts = await dbContext.Randevular
-            .AsNoTracking()
+        var appointmentCounts = await appointments
             .GroupBy(item => item.Durum)
             .Select(group => new RandevuDurumRaporu(group.Key, group.Count()))
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
-        var serviceCounts = await dbContext.Randevular
-            .AsNoTracking()
+        var serviceCounts = await appointments
             .GroupBy(item => item.Hizmet!.Ad)
             .Select(group => new
             {
@@ -29,27 +32,35 @@ public class RaporServisi(AppDbContext dbContext, IRandevuServisi randevuServisi
                     .Sum(item => (decimal?)item.Ucret) ?? 0m
             })
             .OrderByDescending(item => item.RandevuSayisi)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
-        var veterinarianCounts = await dbContext.Randevular
-            .AsNoTracking()
-            .GroupBy(item => item.Veteriner!.AdSoyad)
-            .Select(group => new VeterinerRaporu(group.Key, group.Count()))
+        var veterinarianCounts = await appointments
+            .GroupBy(item => item.Veteriner.AdSoyad)
+            .Select(group => new
+            {
+                VeterinerAdi = group.Key,
+                RandevuSayisi = group.Count()
+            })
             .OrderByDescending(item => item.RandevuSayisi)
-            .ToListAsync();
+            .Select(item => new VeterinerRaporu(item.VeterinerAdi, item.RandevuSayisi))
+            .ToListAsync(cancellationToken);
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var accessiblePetIds = erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+            .Select(item => item.Id);
 
         var vaccines = await dbContext.AsiKayitlari
             .AsNoTracking()
             .Include(item => item.EvcilHayvan)
             .Include(item => item.Veteriner)
-            .Where(item => item.SonrakiDozTarihi.HasValue
+            .Where(item => accessiblePetIds.Contains(item.EvcilHayvanId)
+                && item.SonrakiDozTarihi.HasValue
                 && item.SonrakiDozTarihi.Value <= today.AddDays(7))
             .OrderBy(item => item.SonrakiDozTarihi)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
-        var toplamHayvan = await dbContext.EvcilHayvanlar.CountAsync();
+        var toplamHayvan = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
+            .CountAsync(cancellationToken);
 
         return new RaporViewModel
         {

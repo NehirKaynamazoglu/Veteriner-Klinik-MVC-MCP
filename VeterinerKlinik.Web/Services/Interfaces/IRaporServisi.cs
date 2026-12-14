@@ -4,5 +4,6 @@ namespace VeterinerKlinik.Web.Services.Interfaces;
 
 public interface IRaporServisi
 {
-    Task<RaporViewModel> RaporuGetirAsync();
+    Task<RaporViewModel> RaporuGetirAsync(
+        string kullaniciId, string rol, CancellationToken cancellationToken = default);
 }

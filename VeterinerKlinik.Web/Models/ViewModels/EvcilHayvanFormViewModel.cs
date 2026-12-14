@@ -30,7 +30,7 @@ public class EvcilHayvanFormViewModel
     [Display(Name = "Doğum tarihi")]
     public DateOnly? DogumTarihi { get; set; }
 
-    [Range(typeof(decimal), "0.01", "999.99", ErrorMessage = "Kilo 0,01 ile 999,99 arasında olmalıdır.")]
+    [Range(typeof(decimal), "0.01", "999.99", ErrorMessage = "Kilo 0,01 ile 999,99 arasında olmalıdır.", ParseLimitsInInvariantCulture = true)]
     [Display(Name = "Kilo (kg)")]
     public decimal? Kilo { get; set; }
 

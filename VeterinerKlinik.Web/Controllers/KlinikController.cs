@@ -8,17 +8,10 @@ namespace VeterinerKlinik.Web.Controllers;
 
 public class KlinikController(IKlinikServisi klinikServisi) : Controller
 {
-    public async Task<IActionResult> Index(string? arama)
+    public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
-        var klinikler = await klinikServisi.ListeleAsync(!User.IsInRole("Admin"));
-        if (!string.IsNullOrWhiteSpace(arama))
-        {
-            klinikler = klinikler.Where(klinik =>
-                klinik.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || klinik.Adres.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || klinik.Telefon.Contains(arama, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
-
+        var klinikler = await klinikServisi.SayfaliListeleAsync(
+            !User.IsInRole("Admin"), arama, page, cancellationToken);
         ViewData["Arama"] = arama;
         return View(klinikler);
     }

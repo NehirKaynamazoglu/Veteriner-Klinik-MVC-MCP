@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinik.Web.Models.Enums;
@@ -8,5 +9,17 @@ namespace VeterinerKlinik.Web.Controllers;
 [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner)]
 public class RaporController(IRaporServisi raporServisi) : Controller
 {
-    public async Task<IActionResult> Index() => View(await raporServisi.RaporuGetirAsync());
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null)
+        {
+            return Forbid();
+        }
+
+        var role = User.IsInRole(KullaniciRolleri.Admin)
+            ? KullaniciRolleri.Admin
+            : KullaniciRolleri.Veteriner;
+        return View(await raporServisi.RaporuGetirAsync(userId, role, cancellationToken));
+    }
 }

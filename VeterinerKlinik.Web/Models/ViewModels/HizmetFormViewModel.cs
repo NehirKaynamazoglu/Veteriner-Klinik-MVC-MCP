@@ -19,7 +19,7 @@ public class HizmetFormViewModel
     [Display(Name = "Süre (dakika)")]
     public int SureDakika { get; set; } = 30;
 
-    [Range(typeof(decimal), "0", "99999999", ErrorMessage = "Ücret sıfır veya daha yüksek olmalıdır.")]
+    [Range(typeof(decimal), "0", "99999999", ErrorMessage = "Ücret sıfır veya daha yüksek olmalıdır.", ParseLimitsInInvariantCulture = true)]
     [Display(Name = "Ücret (TL)")]
     public decimal Ucret { get; set; }
 

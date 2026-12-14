@@ -1,0 +1,19 @@
+@model VeterinerKlinik.Web.Models.ViewModels.ISayfaliListe
+@if (Model.ToplamSayfa > 1)
+{
+    <nav aria-label="Sayfa gezinme">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.Sayfa <= 1 ? "disabled" : "")">
+                <a class="page-link" asp-route-page="@(Model.Sayfa - 1)" asp-route-arama="@Model.Arama"
+                   asp-route-evcilHayvanId="@ViewData["EvcilHayvanId"]">Önceki</a>
+            </li>
+            <li class="page-item disabled">
+                <span class="page-link">@Model.Sayfa / @Model.ToplamSayfa (@Model.ToplamKayit kayıt)</span>
+            </li>
+            <li class="page-item @(Model.Sayfa >= Model.ToplamSayfa ? "disabled" : "")">
+                <a class="page-link" asp-route-page="@(Model.Sayfa + 1)" asp-route-arama="@Model.Arama"
+                   asp-route-evcilHayvanId="@ViewData["EvcilHayvanId"]">Sonraki</a>
+            </li>
+        </ul>
+    </nav>
+}

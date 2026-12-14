@@ -21,7 +21,7 @@ Cookie: .AspNetCore.Identity.Application={{authCookie}}
 GET {{baseUrl}}/api/raporlar/hizmet-ciro
 Cookie: .AspNetCore.Identity.Application={{authCookie}}
 
-### Oturumdaki üyenin kendi randevuları; Admin/Veteriner için tüm randevular
+### Rol kapsamındaki randevular (Admin tümünü, Veteriner kendi atamalarını, Üye kendi randevularını görür)
 GET {{baseUrl}}/api/randevular
 Cookie: .AspNetCore.Identity.Application={{authCookie}}
 
@@ -29,7 +29,7 @@ Cookie: .AspNetCore.Identity.Application={{authCookie}}
 GET {{baseUrl}}/api/randevular/1
 Cookie: .AspNetCore.Identity.Application={{authCookie}}
 
-### Randevu oluşturma (Üye kendi oturumuyla çağırır; Admin/Veteriner UyeId ekler)
+### Randevu oluşturma: Üye kendi oturumu için (UyeId göndermeyin)
 POST {{baseUrl}}/api/randevular
 Cookie: .AspNetCore.Identity.Application={{authCookie}}
 Content-Type: application/json
@@ -42,6 +42,24 @@ Content-Type: application/json
   "sikayet": "Kontrol muayenesi"
 }
 
+### Randevu oluşturma: Admin/Veteriner kendi erişim kapsamındaki hasta için UyeId belirtir
+POST {{baseUrl}}/api/randevular
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "veterinerId": 1,
+  "hizmetId": 1,
+  "baslangicZamani": "2026-12-20T10:00:00+03:00",
+  "sikayet": "Kontrol muayenesi",
+  "uyeId": "uye-identity-id"
+}
+
 ### Aşı endpointinde bulunmayan hayvan: 404
 GET {{baseUrl}}/api/evcilhayvanlar/999999/asilar
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Erişim kapsamı dışındaki randevu: bulunamadı gibi 404
+GET {{baseUrl}}/api/randevular/999999
 Cookie: .AspNetCore.Identity.Application={{authCookie}}

@@ -18,13 +18,13 @@ public sealed class RandevularController(
     [ProducesResponseType<IReadOnlyList<RandevuApiDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<RandevuApiDto>>> Get(CancellationToken cancellationToken)
     {
-        var uyeId = User.IsInRole(KullaniciRolleri.Uye) ? KullaniciId : null;
-        if (User.IsInRole(KullaniciRolleri.Uye) && uyeId is null)
+        var userId = KullaniciId;
+        if (userId is null)
         {
             return Unauthorized();
         }
 
-        return Ok(await apiSorguServisi.RandevulariGetirAsync(uyeId, cancellationToken));
+        return Ok(await apiSorguServisi.RandevulariGetirAsync(userId, AktifRol, cancellationToken));
     }
 
     [HttpGet("{id:int}")]
@@ -32,13 +32,13 @@ public sealed class RandevularController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RandevuApiDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        var uyeId = User.IsInRole(KullaniciRolleri.Uye) ? KullaniciId : null;
-        if (User.IsInRole(KullaniciRolleri.Uye) && uyeId is null)
+        var userId = KullaniciId;
+        if (userId is null)
         {
             return Unauthorized();
         }
 
-        var appointment = await apiSorguServisi.RandevuGetirAsync(id, uyeId, cancellationToken);
+        var appointment = await apiSorguServisi.RandevuGetirAsync(id, userId, AktifRol, cancellationToken);
         return appointment is null ? NotFound() : Ok(appointment);
     }
 
@@ -83,15 +83,13 @@ public sealed class RandevularController(
         CancellationToken cancellationToken)
     {
         var userId = KullaniciId;
-        var yetkiliMi = User.IsInRole(KullaniciRolleri.Admin)
-            || User.IsInRole(KullaniciRolleri.Veteriner);
         if (userId is null)
         {
             return Unauthorized();
         }
 
         string uyeId;
-        if (yetkiliMi)
+        if (AktifRol is KullaniciRolleri.Admin or KullaniciRolleri.Veteriner)
         {
             if (string.IsNullOrWhiteSpace(request.UyeId))
             {
@@ -117,7 +115,7 @@ public sealed class RandevularController(
         }
 
         var petOwnerId = await apiSorguServisi.HayvanSahibiniGetirAsync(
-            request.EvcilHayvanId, cancellationToken);
+            request.EvcilHayvanId, userId, AktifRol, cancellationToken);
         if (petOwnerId is null)
         {
             return BadRequest(new ProblemDetails
@@ -130,7 +128,7 @@ public sealed class RandevularController(
 
         if (!string.Equals(petOwnerId, uyeId, StringComparison.Ordinal))
         {
-            return yetkiliMi
+            return AktifRol is KullaniciRolleri.Admin or KullaniciRolleri.Veteriner
                 ? BadRequest(new ProblemDetails
                 {
                     Status = StatusCodes.Status400BadRequest,
@@ -147,6 +145,8 @@ public sealed class RandevularController(
             request.HizmetId,
             DateTime.SpecifyKind(localStart, DateTimeKind.Unspecified),
             request.Sikayet,
+            userId,
+            AktifRol,
             uyeId,
             cancellationToken);
         if (appointment is null)
@@ -160,7 +160,7 @@ public sealed class RandevularController(
         }
 
         var response = await apiSorguServisi.RandevuGetirAsync(
-            appointment.Id, null, cancellationToken);
+            appointment.Id, userId, AktifRol, cancellationToken);
         if (response is null)
         {
             return Problem(
@@ -172,4 +172,8 @@ public sealed class RandevularController(
     }
 
     private string? KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+    private string AktifRol =>
+        User.IsInRole(KullaniciRolleri.Admin) ? KullaniciRolleri.Admin
+        : User.IsInRole(KullaniciRolleri.Veteriner) ? KullaniciRolleri.Veteriner
+        : KullaniciRolleri.Uye;
 }

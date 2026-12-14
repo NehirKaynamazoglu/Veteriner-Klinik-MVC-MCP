@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models.Entities;
 using VeterinerKlinik.Web.Models.Enums;
+using VeterinerKlinik.Web.Models.ViewModels;
 using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Services;
@@ -19,23 +20,53 @@ public class KullaniciYonetimServisi(
         KullaniciRolleri.Uye
     ];
 
-    public async Task<IReadOnlyList<KullaniciYonetimKaydi>> ListeleAsync()
+    public async Task<SayfaliListe<KullaniciYonetimKaydi>> SayfaliListeleAsync(
+        string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
-        var users = await userManager.Users.AsNoTracking().OrderBy(item => item.Ad).ThenBy(item => item.Soyad).ToListAsync();
+        var query = userManager.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            var pattern = SorguSayfalama.ILikeDeseni(arama);
+            query = query.Where(item =>
+                EF.Functions.ILike(item.Ad, pattern, "\\")
+                || EF.Functions.ILike(item.Soyad, pattern, "\\")
+                || (item.Email != null && EF.Functions.ILike(item.Email, pattern, "\\")));
+        }
+
+        const int pageSize = 10;
+        var totalCount = await query.CountAsync(cancellationToken);
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+        sayfa = Math.Clamp(sayfa, 1, totalPages);
+        var users = await query.OrderBy(item => item.Ad).ThenBy(item => item.Soyad)
+            .Skip((sayfa - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        var userIds = users.Select(item => item.Id).ToArray();
+        var roleAssignments = await (
+                from userRole in dbContext.UserRoles
+                join role in dbContext.Roles on userRole.RoleId equals role.Id
+                where userIds.Contains(userRole.UserId)
+                select new { userRole.UserId, role.Name })
+            .ToListAsync(cancellationToken);
+        var rolesByUser = roleAssignments
+            .GroupBy(item => item.UserId)
+            .ToDictionary(
+                group => group.Key,
+                group => string.Join(", ", group.Select(item => item.Name ?? string.Empty).OrderBy(name => name)));
         var veterinarians = await dbContext.Veterinerler.AsNoTracking()
-            .ToDictionaryAsync(item => item.UygulamaKullanicisiId);
+            .Where(item => userIds.Contains(item.UygulamaKullanicisiId))
+            .ToDictionaryAsync(item => item.UygulamaKullanicisiId, cancellationToken);
         var results = new List<KullaniciYonetimKaydi>(users.Count);
         foreach (var user in users)
         {
-            var roles = await userManager.GetRolesAsync(user);
             veterinarians.TryGetValue(user.Id, out var veterinarian);
             results.Add(ToKayit(
                 user,
-                roles.Count == 0 ? "Rol yok" : string.Join(", ", roles.OrderBy(item => item)),
+                rolesByUser.GetValueOrDefault(user.Id, "Rol yok"),
                 veterinarian));
         }
 
-        return results;
+        return new SayfaliListe<KullaniciYonetimKaydi>(results, sayfa, pageSize, totalCount, arama);
     }
 
     public async Task<KullaniciYonetimKaydi?> GetirAsync(string id)

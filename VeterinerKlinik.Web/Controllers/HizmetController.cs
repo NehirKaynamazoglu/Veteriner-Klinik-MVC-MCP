@@ -8,16 +8,10 @@ namespace VeterinerKlinik.Web.Controllers;
 
 public class HizmetController(IHizmetServisi hizmetServisi) : Controller
 {
-    public async Task<IActionResult> Index(string? arama)
+    public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
-        var hizmetler = await hizmetServisi.ListeleAsync(!User.IsInRole("Admin"));
-        if (!string.IsNullOrWhiteSpace(arama))
-        {
-            hizmetler = hizmetler.Where(hizmet =>
-                hizmet.Ad.Contains(arama, StringComparison.OrdinalIgnoreCase)
-                || (hizmet.Aciklama?.Contains(arama, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
-        }
-
+        var hizmetler = await hizmetServisi.SayfaliListeleAsync(
+            !User.IsInRole("Admin"), arama, page, cancellationToken);
         ViewData["Arama"] = arama;
         return View(hizmetler);
     }

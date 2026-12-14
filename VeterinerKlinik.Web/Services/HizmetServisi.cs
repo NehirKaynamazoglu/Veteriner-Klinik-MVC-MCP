@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Web.Data;
 using VeterinerKlinik.Web.Models.Entities;
+using VeterinerKlinik.Web.Models.ViewModels;
 using VeterinerKlinik.Web.Services.Interfaces;
 
 namespace VeterinerKlinik.Web.Services;
@@ -12,6 +13,23 @@ public class HizmetServisi(AppDbContext dbContext) : IHizmetServisi
             .Where(item => !aktifler || item.AktifMi)
             .OrderBy(item => item.Ad)
             .ToListAsync();
+
+    public async Task<SayfaliListe<Hizmet>> SayfaliListeleAsync(
+        bool aktifler, string? arama, int sayfa, CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Hizmetler.AsNoTracking()
+            .Where(item => !aktifler || item.AktifMi);
+        if (!string.IsNullOrWhiteSpace(arama))
+        {
+            var pattern = SorguSayfalama.ILikeDeseni(arama);
+            query = query.Where(item =>
+                EF.Functions.ILike(item.Ad, pattern, "\\")
+                || (item.Aciklama != null && EF.Functions.ILike(item.Aciklama, pattern, "\\")));
+        }
+
+        return await SorguSayfalama.SayfalaAsync(
+            query.OrderBy(item => item.Ad), arama, sayfa, cancellationToken: cancellationToken);
+    }
 
     public Task<Hizmet?> GetirAsync(int id) =>
         dbContext.Hizmetler.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);

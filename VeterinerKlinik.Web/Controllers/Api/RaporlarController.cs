@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinik.Web.Models.ApiDtos;
@@ -14,6 +15,17 @@ public sealed class RaporlarController(IApiSorguServisi apiSorguServisi) : Contr
     [HttpGet("hizmet-ciro")]
     [ProducesResponseType<IReadOnlyList<HizmetCiroApiDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<HizmetCiroApiDto>>> HizmetCiro(
-        CancellationToken cancellationToken) =>
-        Ok(await apiSorguServisi.HizmetCiroRaporuGetirAsync(cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var role = User.IsInRole(KullaniciRolleri.Admin)
+            ? KullaniciRolleri.Admin
+            : KullaniciRolleri.Veteriner;
+        return Ok(await apiSorguServisi.HizmetCiroRaporuGetirAsync(userId, role, cancellationToken));
+    }
 }
