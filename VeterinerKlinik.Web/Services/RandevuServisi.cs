@@ -167,21 +167,20 @@ public class RandevuServisi(
         return appointment;
     }
 
-    public async Task<bool> DurumGuncelleAsync(
+    public async Task<RandevuDurumGuncellemeSonucu> DurumGuncelleAsync(
         int randevuId,
         RandevuDurumu yeniDurum,
         string kullaniciId,
         string rol,
         string? muayeneNotu = null)
     {
-        await GecmisOnayliRandevulariTamamlaAsync();
         var appointment = await erisimServisi.ErisimliRandevular(kullaniciId, rol)
             .Include(item => item.EvcilHayvan)
             .Include(item => item.Veteriner)
             .FirstOrDefaultAsync(item => item.Id == randevuId);
         if (appointment is null)
         {
-            return false;
+            return new(false, "Randevu bulunamadı veya bu randevu üzerinde işlem yapma yetkiniz yok.");
         }
 
         var allowed = rol switch
@@ -192,9 +191,19 @@ public class RandevuServisi(
                 && yeniDurum == RandevuDurumu.IptalEdildi,
             _ => false
         };
-        if (!allowed || !randevuKurallariServisi.DurumGecisiGecerliMi(appointment.Durum, yeniDurum))
+        if (!allowed)
         {
-            return false;
+            return new(false, "Bu randevu üzerinde işlem yapma yetkiniz yok.");
+        }
+
+        var transitionError = randevuKurallariServisi.DurumGecisiHataMesaji(
+            appointment.Durum,
+            yeniDurum,
+            appointment.BitisZamani,
+            timeProvider.GetUtcNow().UtcDateTime);
+        if (transitionError is not null)
+        {
+            return new(false, transitionError);
         }
 
         appointment.Durum = yeniDurum;
@@ -204,7 +213,7 @@ public class RandevuServisi(
         }
 
         await dbContext.SaveChangesAsync();
-        return true;
+        return new(true, "Randevu durumu güncellendi.");
     }
 
     public async Task<bool> MuayeneNotuGuncelleAsync(

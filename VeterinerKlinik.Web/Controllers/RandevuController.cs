@@ -73,7 +73,7 @@ public class RandevuController(
             }
 
             ModelState.AddModelError(string.Empty,
-                "Seçilen saat uygun değil veya hayvan, veteriner ve hizmet eşleşmesi geçersiz.");
+                "Randevu oluşturulamadı. Seçilen saat müsait olmayabilir (çakışma veya çalışma saatleri dışında) ya da evcil hayvan, veteriner ve hizmet seçimi geçersiz. Seçimlerinizi ve randevu saatini kontrol edip yeniden deneyin.");
         }
 
         await SecenekleriDoldurAsync(model);
@@ -98,11 +98,9 @@ public class RandevuController(
             return await Detay(model.Id);
         }
 
-        var success = await randevuServisi.DurumGuncelleAsync(
+        var result = await randevuServisi.DurumGuncelleAsync(
             model.Id, model.YeniDurum, KullaniciId, AktifRol, model.MuayeneNotu);
-        TempData[success ? "Bilgi" : "Hata"] = success
-            ? "Randevu durumu güncellendi."
-            : "Bu randevuda seçilen durum değişikliğine izin verilmiyor.";
+        TempData[result.Basarili ? "Bilgi" : "Hata"] = result.Mesaj;
         return RedirectToAction(nameof(Detay), new { id = model.Id });
     }
 

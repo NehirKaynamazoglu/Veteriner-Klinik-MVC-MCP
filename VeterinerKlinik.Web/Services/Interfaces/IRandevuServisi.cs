@@ -30,7 +30,7 @@ public interface IRandevuServisi
         string rol,
         string? uyeId,
         CancellationToken cancellationToken = default);
-    Task<bool> DurumGuncelleAsync(
+    Task<RandevuDurumGuncellemeSonucu> DurumGuncelleAsync(
         int randevuId,
         RandevuDurumu yeniDurum,
         string kullaniciId,
@@ -43,3 +43,5 @@ public interface IRandevuServisi
         string rol);
     Task SilAsync(int id);
 }
+
+public sealed record RandevuDurumGuncellemeSonucu(bool Basarili, string Mesaj);

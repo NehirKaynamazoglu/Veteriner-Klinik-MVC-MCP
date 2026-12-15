@@ -62,11 +62,29 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
             && bitisUtc > item.BaslangicZamani, cancellationToken);
     }
 
-    public bool DurumGecisiGecerliMi(RandevuDurumu mevcut, RandevuDurumu yeni) =>
-        mevcut switch
+    public string? DurumGecisiHataMesaji(
+        RandevuDurumu mevcut,
+        RandevuDurumu yeni,
+        DateTime bitisZamaniUtc,
+        DateTime simdiUtc)
+    {
+        if (yeni == RandevuDurumu.Tamamlandi && bitisZamaniUtc > simdiUtc)
         {
-            RandevuDurumu.Beklemede => yeni is RandevuDurumu.Onaylandi or RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi,
-            RandevuDurumu.Onaylandi => yeni is RandevuDurumu.Tamamlandi or RandevuDurumu.IptalEdildi,
+            return "Randevu, bitiş zamanı geçmeden Tamamlandı durumuna alınamaz.";
+        }
+
+        var gecerli = mevcut switch
+        {
+            RandevuDurumu.Beklemede => yeni is RandevuDurumu.Onaylandi
+                or RandevuDurumu.Reddedildi
+                or RandevuDurumu.IptalEdildi,
+            RandevuDurumu.Onaylandi => yeni is RandevuDurumu.Tamamlandi
+                or RandevuDurumu.IptalEdildi,
             _ => false
         };
+
+        return gecerli
+            ? null
+            : "Bu randevu için seçilen durum geçişine izin verilmiyor.";
+    }
 }

@@ -11,5 +11,9 @@ public interface IRandevuKurallariServisi
         DateTime bitisYerel,
         int? haricRandevuId = null,
         CancellationToken cancellationToken = default);
-    bool DurumGecisiGecerliMi(RandevuDurumu mevcut, RandevuDurumu yeni);
+    string? DurumGecisiHataMesaji(
+        RandevuDurumu mevcut,
+        RandevuDurumu yeni,
+        DateTime bitisZamaniUtc,
+        DateTime simdiUtc);
 }
