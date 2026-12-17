@@ -8,6 +8,7 @@ namespace VeterinerKlinik.Web.Controllers;
 
 public class KlinikController(IKlinikServisi klinikServisi) : Controller
 {
+    // Arama ve sayfa numarasına göre klinikleri listeler; ViewData arama bilgisini bu istekte görünümde tutar.
     public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
         var klinikler = await klinikServisi.SayfaliListeleAsync(
@@ -16,6 +17,7 @@ public class KlinikController(IKlinikServisi klinikServisi) : Controller
         return View(klinikler);
     }
 
+    // Adresteki id ile kliniği arar; bulunamazsa veya erişime kapalıysa 404 döndürür.
     public async Task<IActionResult> Detay(int id)
     {
         var klinik = await klinikServisi.GetirAsync(id);
@@ -25,9 +27,11 @@ public class KlinikController(IKlinikServisi klinikServisi) : Controller
     }
 
     [Authorize(Roles = "Admin")]
+    // Yönetici için yeni klinik giriş formunu açar.
     public IActionResult Olustur() => View("Form", new KlinikFormViewModel());
 
     [Authorize(Roles = "Admin")]
+    // GET isteğindeki id'ye ait klinik bilgilerini formda düzenlenmek üzere hazırlar.
     public async Task<IActionResult> Duzenle(int id)
     {
         var klinik = await klinikServisi.GetirAsync(id);
@@ -51,6 +55,7 @@ public class KlinikController(IKlinikServisi klinikServisi) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    // Form verisini ViewModel olarak alır; geçerliyse entity'ye aktarır, kaydeder ve detay sayfasına yönlendirir.
     public async Task<IActionResult> Kaydet(KlinikFormViewModel model)
     {
         if (!ModelState.IsValid)
@@ -83,6 +88,7 @@ public class KlinikController(IKlinikServisi klinikServisi) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    // POST id'siyle kliniği silmeyi dener; TempData sonucu yönlendirme sonrasına taşır.
     public async Task<IActionResult> Sil(int id)
     {
         try

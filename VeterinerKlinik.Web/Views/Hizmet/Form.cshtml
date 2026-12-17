@@ -1,10 +1,12 @@
 @model VeterinerKlinik.Web.Models.ViewModels.HizmetFormViewModel
+@* Form alanları entity yerine giriş ViewModel'ine bağlanır; sunucu bu veriyi doğruladıktan sonra kaydeder. *@
 @{
     ViewData["Title"] = Model.Id == 0 ? "Hizmet Ekle" : "Hizmet Düzenle";
 }
 
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
+    @* POST formu Kaydet action'ına gider; Tag Helper'lar alanları eşler ve form tokenı gönderimi korur. *@
     <form asp-action="Kaydet" method="post">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />

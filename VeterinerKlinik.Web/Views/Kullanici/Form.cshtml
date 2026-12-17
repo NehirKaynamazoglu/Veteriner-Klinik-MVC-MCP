@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.KullaniciYonetimFormViewModel
+@* Bu giriş modeli yeni hesap ve düzenleme için ortak kullanılır; rol koşulları gereken alanları seçerek gösterir. *@
 @{
     var yeniKayit = string.IsNullOrWhiteSpace(Model.Id);
     ViewData["Title"] = yeniKayit ? "Kullanıcı Ekle" : "Kullanıcı Düzenle";
@@ -7,6 +8,7 @@
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
     <p class="text-muted">Veteriner rolü seçildiğinde klinik ve uzmanlık bilgileriyle veteriner profili oluşturulur veya güncellenir.</p>
+    @* Form yeni kayıtta Olustur, düzenlemede Kaydet action'ına POST eder; asp-for alanları modele bağlar. *@
     <form asp-action="@(yeniKayit ? "Olustur" : "Kaydet")" method="post">
         <div asp-validation-summary="All" class="validation-summary"></div>
         @if (!yeniKayit)

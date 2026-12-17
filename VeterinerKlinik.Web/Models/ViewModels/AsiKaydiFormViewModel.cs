@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Aşı formundan gelen alanları ve seçim listelerini taşır; veritabanı kaydı yerine form için kullanılır.
 public class AsiKaydiFormViewModel
 {
     public int Id { get; set; }

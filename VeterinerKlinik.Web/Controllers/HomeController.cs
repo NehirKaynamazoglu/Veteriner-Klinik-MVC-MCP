@@ -13,6 +13,7 @@ public class HomeController(
     IKlinikServisi klinikServisi,
     IHizmetServisi hizmetServisi) : Controller
 {
+    // Ana sayfada gösterilecek klinik ve hizmet bilgilerini toplar, ekrana uygun ViewModel'e dönüştürür.
     public async Task<IActionResult> Index()
     {
         var clinic = (await klinikServisi.ListeleAsync(aktifler: true))
@@ -53,20 +54,24 @@ public class HomeController(
         return View(viewModel);
     }
 
+    // Gizlilik bilgilendirme sayfasını açar.
     public IActionResult Privacy()
     {
         return View();
     }
 
     [AllowAnonymous]
+    // Uygun bir sayfa bulunamadığında ziyaretçiye gösterilen sayfayı döndürür.
     public IActionResult SayfaBulunamadi() => View();
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    // Beklenmeyen hata sayfasına, isteği ayırt etmeye yarayan numarayı gönderir.
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 
+    // Oturum açan kişinin rolüne göre ekranda kullanılacak kısa etiketi seçer.
     private string GetRoleLabel()
     {
         if (User.IsInRole(KullaniciRolleri.Admin))
@@ -82,6 +87,7 @@ public class HomeController(
         return User.IsInRole(KullaniciRolleri.Uye) ? "Klinik Üyesi" : "Kullanıcı";
     }
 
+    // Ana sayfada role uygun açıklama metnini döndürür.
     private string GetRoleDescription()
     {
         if (User.IsInRole(KullaniciRolleri.Admin))

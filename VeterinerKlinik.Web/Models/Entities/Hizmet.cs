@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Klinikte sunulan hizmetin adı, süresi, ücreti ve aktiflik bilgisini tutar.
 public class Hizmet
 {
     [Key]

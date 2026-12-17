@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Klinik oluşturma ve düzenleme formunun alanlarını taşır.
 public class KlinikFormViewModel
 {
     public int Id { get; set; }

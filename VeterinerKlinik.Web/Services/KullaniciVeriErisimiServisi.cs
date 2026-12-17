@@ -8,6 +8,7 @@ namespace VeterinerKlinik.Web.Services;
 
 public sealed class KullaniciVeriErisimiServisi(AppDbContext dbContext) : IKullaniciVeriErisimiServisi
 {
+    // Rol ve kullanıcı id'sine göre hangi hayvanların sorguya dahil olabileceğini belirler.
     public IQueryable<EvcilHayvan> ErisimliHayvanlar(string? kullaniciId, string rol)
     {
         var query = dbContext.EvcilHayvanlar.AsQueryable();
@@ -32,6 +33,7 @@ public sealed class KullaniciVeriErisimiServisi(AppDbContext dbContext) : IKulla
         };
     }
 
+    // Yönetici tümünü, veteriner kendi randevularını, üye ise kendi hayvanlarının randevularını görür.
     public IQueryable<Randevu> ErisimliRandevular(string? kullaniciId, string rol)
     {
         var query = dbContext.Randevular.AsQueryable();

@@ -11,6 +11,7 @@ public class RaporServisi(
     IRandevuServisi randevuServisi,
     IKullaniciVeriErisimiServisi erisimServisi) : IRaporServisi
 {
+    // Kullanıcının erişebildiği hayvan, randevu, gelir ve aşı bilgilerini gruplayıp rapor ekranı için hazırlar.
     public async Task<RaporViewModel> RaporuGetirAsync(
         string kullaniciId, string rol, CancellationToken cancellationToken = default)
     {
@@ -45,6 +46,7 @@ public class RaporServisi(
             .Select(item => new VeterinerRaporu(item.VeterinerAdi, item.RandevuSayisi))
             .ToListAsync(cancellationToken);
 
+        // Yaklaşan dozları hesaplarken bugünün tarihini başlangıç noktası olarak kullanıyoruz.
         var today = DateOnly.FromDateTime(DateTime.Now);
         var accessiblePetIds = erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
             .Select(item => item.Id);

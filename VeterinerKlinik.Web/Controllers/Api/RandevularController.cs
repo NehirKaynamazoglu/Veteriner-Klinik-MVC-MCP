@@ -16,6 +16,7 @@ public sealed class RandevularController(
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<RandevuApiDto>>(StatusCodes.Status200OK)]
+    // GET /api/randevular isteğinde oturum sahibinin erişebildiği randevuları JSON listesi olarak verir.
     public async Task<ActionResult<IReadOnlyList<RandevuApiDto>>> Get(CancellationToken cancellationToken)
     {
         var userId = KullaniciId;
@@ -30,6 +31,7 @@ public sealed class RandevularController(
     [HttpGet("{id:int}")]
     [ProducesResponseType<RandevuApiDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    // URL'deki id'ye ait randevuyu bulur; varsa JSON, yoksa 404 yanıtı verir.
     public async Task<ActionResult<RandevuApiDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var userId = KullaniciId;
@@ -45,6 +47,7 @@ public sealed class RandevularController(
     [HttpGet("uygunluk")]
     [ProducesResponseType<IReadOnlyList<VeterinerUygunlukApiDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    // Sorgu adresindeki hizmet id'si ve tarih ile o günün uygun saatlerini JSON olarak döndürür.
     public async Task<ActionResult<IReadOnlyList<VeterinerUygunlukApiDto>>> Uygunluk(
         [FromQuery] int? hizmetId,
         [FromQuery] DateOnly? tarih,
@@ -78,6 +81,7 @@ public sealed class RandevularController(
     [ProducesResponseType<RandevuApiDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    // POST gövdesindeki istek nesnesini randevuya çevirir; sahiplik ve uygunluk kontrollerinden sonra 201 yanıtı verir.
     public async Task<ActionResult<RandevuApiDto>> Post(
         RandevuOlusturApiIstegi request,
         CancellationToken cancellationToken)
@@ -88,6 +92,7 @@ public sealed class RandevularController(
             return Unauthorized();
         }
 
+        // Admin/veteriner başka bir üye adına işlem yapabilir; üye ise kendi hesabını kullanır.
         string uyeId;
         if (AktifRol is KullaniciRolleri.Admin or KullaniciRolleri.Veteriner)
         {
@@ -138,6 +143,7 @@ public sealed class RandevularController(
                 : Forbid();
         }
 
+        // API'den gelen saat bilgisini klinik uygulamasının yerel saat biçimine çeviriyoruz.
         var localStart = TimeZoneInfo.ConvertTime(request.BaslangicZamani, TimeZoneInfo.Local).DateTime;
         var appointment = await randevuServisi.OlusturApiAsync(
             request.EvcilHayvanId,
@@ -171,6 +177,7 @@ public sealed class RandevularController(
         return CreatedAtAction(nameof(GetById), new { id = appointment.Id }, response);
     }
 
+    // API çağrısını yapan hesabın kimliği ve rolü erişim denetiminde kullanılır.
     private string? KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier);
     private string AktifRol =>
         User.IsInRole(KullaniciRolleri.Admin) ? KullaniciRolleri.Admin

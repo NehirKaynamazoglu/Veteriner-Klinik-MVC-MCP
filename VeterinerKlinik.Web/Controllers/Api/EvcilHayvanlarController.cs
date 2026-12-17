@@ -16,6 +16,7 @@ public sealed class EvcilHayvanlarController(IApiSorguServisi apiSorguServisi) :
     [ProducesResponseType<EvcilHayvanAsiApiDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    // URL'deki id hayvanı belirtir; oturum sahibi ve rolüyle erişim denetlenip aşı geçmişi JSON olarak döner.
     public async Task<ActionResult<EvcilHayvanAsiApiDto>> Asilar(
         int id, CancellationToken cancellationToken)
     {

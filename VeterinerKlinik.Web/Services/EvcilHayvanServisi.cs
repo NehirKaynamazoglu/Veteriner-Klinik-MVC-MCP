@@ -17,6 +17,8 @@ public class EvcilHayvanServisi(
     IWebHostEnvironment environment,
     IKullaniciVeriErisimiServisi erisimServisi) : IEvcilHayvanServisi
 {
+    // Kullanıcının rolüne göre erişebildiği hayvanları ve ilgili aşı bilgilerini getirir.
+    // async/await veritabanı yanıtını beklerken uygulamanın başka isteklerle ilgilenmesine imkan verir.
     public async Task<IReadOnlyList<EvcilHayvan>> HayvanlariListeleAsync(string? kullaniciId, string rol)
     {
         var pets = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
@@ -33,6 +35,7 @@ public class EvcilHayvanServisi(
         return pets;
     }
 
+    // Arama ve sayfa bilgisiyle hayvanları veritabanından parça parça çeker; iptal işareti uzun sorguyu durdurabilir.
     public async Task<SayfaliListe<EvcilHayvan>> HayvanlariSayfalaAsync(
         string? kullaniciId, string rol, string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
@@ -60,6 +63,7 @@ public class EvcilHayvanServisi(
         return result;
     }
 
+    // Id ile erişilebilir hayvanı ve detay ekranında gereken ilişkili kayıtları getirir.
     public async Task<EvcilHayvan?> HayvanGetirAsync(int id, string? kullaniciId, string rol)
     {
         var pet = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
@@ -75,6 +79,7 @@ public class EvcilHayvanServisi(
         return pet;
     }
 
+    // Hayvan bilgilerini ve isteğe bağlı fotoğrafı doğrulayıp ekler/günceller; erişim yoksa false döner.
     public async Task<bool> HayvanKaydetAsync(
         EvcilHayvan hayvan, IFormFile? foto, string? kullaniciId, string rol)
     {
@@ -139,6 +144,7 @@ public class EvcilHayvanServisi(
             hayvan = existing;
         }
 
+        // Kaydetme yarıda kalırsa bu geçici dosya yoluyla yüklenen resmi temizliyoruz.
         string? uploadedFilePath = null;
         var saved = false;
         try
@@ -169,6 +175,7 @@ public class EvcilHayvanServisi(
         return true;
     }
 
+    // Yetkili kullanıcının hayvanını siler; bağlı aşı veya randevu varsa işlemi durdurur.
     public async Task SilAsync(int id, string? kullaniciId, string rol)
     {
         var hayvan = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
@@ -185,6 +192,7 @@ public class EvcilHayvanServisi(
         await dbContext.SaveChangesAsync();
     }
 
+    // Erişilebilir hayvanların aşılarını arama ve sayfa filtresiyle listeler.
     public async Task<SayfaliListe<AsiKaydi>> AsilariSayfalaAsync(
         string? kullaniciId,
         string rol,
@@ -219,6 +227,7 @@ public class EvcilHayvanServisi(
             cancellationToken: cancellationToken);
     }
 
+    // Aşı id'sini ve kullanıcının hayvana erişimini kontrol ederek tek kaydı getirir.
     public Task<AsiKaydi?> AsiGetirAsync(int id, string? kullaniciId, string rol) =>
         dbContext.AsiKayitlari.AsNoTracking()
             .Include(item => item.EvcilHayvan)
@@ -226,6 +235,7 @@ public class EvcilHayvanServisi(
                 && erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
                     .Any(hayvan => hayvan.Id == item.EvcilHayvanId));
 
+    // Aşı kaydını, hayvan ve veteriner erişimini ve doz tarihlerini kontrol ederek kaydeder.
     public async Task<bool> AsiKaydetAsync(AsiKaydi asi, string? kullaniciId, string rol)
     {
         var petExists = await erisimServisi.ErisimliHayvanlar(kullaniciId, rol)
@@ -276,6 +286,7 @@ public class EvcilHayvanServisi(
         return true;
     }
 
+    // Erişim kapsamındaki aşıyı siler; kayıt bulunamazsa veya erişim yoksa false verir.
     public async Task<bool> AsiSilAsync(int id, string? kullaniciId, string rol)
     {
         var vaccine = await dbContext.AsiKayitlari.FirstOrDefaultAsync(item =>
@@ -292,12 +303,14 @@ public class EvcilHayvanServisi(
         return true;
     }
 
+    // Aşı formundaki sahip seçimi için üye hesaplarını ada göre sıralayıp döndürür.
     public async Task<IReadOnlyList<UygulamaKullanicisi>> UyeHesaplariniListeleAsync()
     {
         var members = await userManager.GetUsersInRoleAsync(KullaniciRolleri.Uye);
         return members.OrderBy(item => item.Ad).ThenBy(item => item.Soyad).ToList();
     }
 
+    // Aşı formunda seçilebilecek aktif veterinerleri, veteriner rolünde yalnızca kendisini gösterecek şekilde getirir.
     public async Task<IReadOnlyList<Veteriner>> AsiVeterinerleriniListeleAsync(string? kullaniciId, string rol)
     {
         var query = dbContext.Veterinerler.AsNoTracking().Where(item => item.AktifMi);
@@ -309,6 +322,7 @@ public class EvcilHayvanServisi(
         return await query.OrderBy(item => item.AdSoyad).ToListAsync();
     }
 
+    // Fotoğraf yolunun uygulamanın görsel klasöründe bulunduğunu ve dosyanın geçerli olduğunu kontrol eder.
     private string? GecerliFotoYolunuGetir(string? fotoYolu)
     {
         const string prefix = "~/images/";
@@ -329,6 +343,7 @@ public class EvcilHayvanServisi(
         return FotoDosyasiKurallari.MevcutDosyaGecerliMi(fullPath) ? fotoYolu : null;
     }
 
+    // Fotoğrafların sunucu tarafında okunup yazıldığı klasörün tam yolunu üretir.
     private string ImagesDirectory =>
         Path.Combine(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "images");
 }

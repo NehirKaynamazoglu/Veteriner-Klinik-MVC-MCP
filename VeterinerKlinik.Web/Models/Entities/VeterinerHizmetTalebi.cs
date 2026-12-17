@@ -3,6 +3,7 @@ using VeterinerKlinik.Web.Models.Enums;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Veterinerin bir hizmeti sunmak için gönderdiği ve yöneticinin yanıtlayacağı talebi temsil eder.
 public class VeterinerHizmetTalebi
 {
     [Key]

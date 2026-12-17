@@ -3,7 +3,7 @@ using VeterinerKlinik.Web.Models.Enums;
 
 namespace VeterinerKlinik.Web.Models.ApiDtos;
 
-/// <summary>An appointment returned by the API.</summary>
+/// <summary>Randevunun hayvan, veteriner, hizmet, saat, ücret ve durum bilgisini API'ye taşır.</summary>
 public sealed record RandevuApiDto(
     int Id,
     int EvcilHayvanId,
@@ -19,7 +19,7 @@ public sealed record RandevuApiDto(
     RandevuDurumu Durum,
     string? Sikayet);
 
-/// <summary>Payload for creating an appointment.</summary>
+/// <summary>API üzerinden randevu oluşturulurken gönderilen alanları ve doğrulama sınırlarını tutar.</summary>
 public sealed record RandevuOlusturApiIstegi
 {
     [Range(1, int.MaxValue)]

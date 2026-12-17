@@ -4,6 +4,7 @@ using VeterinerKlinik.Web.Models.Entities;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Veterinerin gün/saat müsaitlik formu ile mevcut kayıt ve gün seçeneklerini taşır.
 public class VeterinerMusaitlikFormViewModel
 {
     [Required]

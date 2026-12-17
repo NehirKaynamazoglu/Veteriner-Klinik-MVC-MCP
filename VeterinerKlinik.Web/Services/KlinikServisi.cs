@@ -8,12 +8,14 @@ namespace VeterinerKlinik.Web.Services;
 
 public class KlinikServisi(AppDbContext dbContext) : IKlinikServisi
 {
+    // Klinikleri aktiflik seçeneğine göre ada göre sıralayıp listeler.
     public async Task<IReadOnlyList<Klinik>> ListeleAsync(bool aktifler) =>
         await dbContext.Klinikler.AsNoTracking()
             .Where(item => !aktifler || item.AktifMi)
             .OrderBy(item => item.Ad)
             .ToListAsync();
 
+    // Arama filtresi ve sayfa numarasıyla klinikleri sayfalı olarak getirir.
     public async Task<SayfaliListe<Klinik>> SayfaliListeleAsync(
         bool aktifler, string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
@@ -32,9 +34,11 @@ public class KlinikServisi(AppDbContext dbContext) : IKlinikServisi
             query.OrderBy(item => item.Ad), arama, sayfa, cancellationToken: cancellationToken);
     }
 
+    // Id ile tek klinik kaydını bulur.
     public Task<Klinik?> GetirAsync(int id) =>
         dbContext.Klinikler.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);
 
+    // Açılış/kapanış saatlerini kontrol edip klinik kaydını yeni olarak ekler veya günceller.
     public async Task<Klinik> KaydetAsync(Klinik klinik)
     {
         if (klinik.AcilisSaati >= klinik.KapanisSaati)
@@ -55,6 +59,7 @@ public class KlinikServisi(AppDbContext dbContext) : IKlinikServisi
         return klinik;
     }
 
+    // Bağlı veteriner profili yoksa kliniği siler; varsa ilişkinin bozulmaması için işlemi durdurur.
     public async Task SilAsync(int id)
     {
         var klinik = await dbContext.Klinikler.FirstOrDefaultAsync(item => item.Id == id)

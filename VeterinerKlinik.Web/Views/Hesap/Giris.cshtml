@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.GirisViewModel
+@* Giriş formu alanlarını GirisViewModel'e bağlar; POST sonrası sunucu doğrulaması hata mesajlarını burada gösterir. *@
 @{
     ViewData["Title"] = "Giriş";
 }
@@ -8,6 +9,7 @@
         <div class="card">
             <div class="card-body p-4">
                 <h1 class="h3 mb-4">Hesabınıza giriş yapın</h1>
+                @* asp-action hedef action'ı seçer, asp-for alanları modele bağlar; POST formu tokenla korunur. *@
                 <form asp-action="Giris" method="post">
                     <input asp-for="ReturnUrl" type="hidden" />
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -34,5 +36,6 @@
 </div>
 
 @section Scripts {
+    @* Ortak doğrulama betikleri form hatalarını gönderimden önce de göstermeye yardımcı olur. *@
     <partial name="_ValidationScriptsPartial" />
 }

@@ -8,6 +8,7 @@ namespace VeterinerKlinik.Web.Services;
 
 public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallariServisi
 {
+    // İstenen yerel saat aralığının çalışma saatlerine uyduğunu ve başka randevuyla çakışmadığını kontrol eder.
     public async Task<bool> SaatMusaitMiAsync(
         int veterinerId,
         DateTime baslangicYerel,
@@ -25,6 +26,7 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
             return false;
         }
 
+        // Saatleri veritabanındaki randevu zamanlarıyla aynı biçimde karşılaştırmak için UTC'ye dönüştürüyoruz.
         var baslangicUtc = TimeZoneInfo.ConvertTimeToUtc(baslangic, TimeZoneInfo.Local);
         var bitisUtc = TimeZoneInfo.ConvertTimeToUtc(bitis, TimeZoneInfo.Local);
         var veterinarian = await dbContext.Veterinerler
@@ -62,6 +64,7 @@ public class RandevuKurallariServisi(AppDbContext dbContext) : IRandevuKurallari
             && bitisUtc > item.BaslangicZamani, cancellationToken);
     }
 
+    // Mevcut durumdan istenen yeni duruma geçişin kurala uyup uymadığını açık bir hata mesajıyla bildirir.
     public string? DurumGecisiHataMesaji(
         RandevuDurumu mevcut,
         RandevuDurumu yeni,

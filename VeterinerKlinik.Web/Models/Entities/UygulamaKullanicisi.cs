@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Giriş hesabının Identity bilgilerine uygulamadaki ad, soyad ve hayvan bağlantılarını ekler.
 public class UygulamaKullanicisi : IdentityUser
 {
     [Required]

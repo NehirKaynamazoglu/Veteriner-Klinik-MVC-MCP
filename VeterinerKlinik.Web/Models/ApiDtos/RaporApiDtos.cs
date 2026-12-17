@@ -1,6 +1,6 @@
 namespace VeterinerKlinik.Web.Models.ApiDtos;
 
-/// <summary>Appointment counts and completed revenue grouped by service.</summary>
+/// <summary>Hizmete göre randevu adetlerini ve tamamlanan randevulardan gelen ücreti taşır.</summary>
 public sealed record HizmetCiroApiDto(
     int HizmetId,
     string HizmetAdi,

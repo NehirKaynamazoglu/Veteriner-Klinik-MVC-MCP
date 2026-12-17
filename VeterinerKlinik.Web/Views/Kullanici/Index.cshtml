@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.SayfaliListe<VeterinerKlinik.Web.Services.KullaniciYonetimKaydi>
+@* Arama GET ile filtreyi URL'de tutar; döngü kullanıcıları listeler, asp-route-id düzenleme adresini oluşturur. *@
 @{
     ViewData["Title"] = "Kullanıcı Yönetimi";
 }
@@ -19,6 +20,7 @@
         </div>
         <a class="btn btn-primary" asp-action="Olustur">Kullanıcı Ekle</a>
     </div>
+    @* GET formu arama metnini query parametresi yapar; silme işlemi ise POST formuyla gönderilir. *@
     <form asp-action="Index" method="get" class="search-bar">
         <label class="visually-hidden" for="arama">Kullanıcı ara</label>
         <input id="arama" name="arama" value="@(ViewData["Arama"])" class="form-control" placeholder="Ad, soyad veya e-posta ara" />

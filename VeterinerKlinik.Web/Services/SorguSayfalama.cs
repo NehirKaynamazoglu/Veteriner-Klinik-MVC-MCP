@@ -5,6 +5,7 @@ namespace VeterinerKlinik.Web.Services;
 
 internal static class SorguSayfalama
 {
+    // Arama metnini veritabanı LIKE deseninde özel anlam taşıyan karakterlerden kaçırarak hazırlar.
     public static string ILikeDeseni(string? arama)
     {
         var metin = arama?.Trim() ?? string.Empty;
@@ -14,6 +15,7 @@ internal static class SorguSayfalama
         return $"%{metin}%";
     }
 
+    // Sorgunun toplamını bulur, istenen sayfayı sınırlar ve sonuçları sayfalama bilgileriyle birlikte döndürür.
     public static async Task<SayfaliListe<T>> SayfalaAsync<T>(
         IQueryable<T> sorgu,
         string? arama,

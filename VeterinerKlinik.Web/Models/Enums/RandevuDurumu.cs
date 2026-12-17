@@ -1,5 +1,6 @@
 namespace VeterinerKlinik.Web.Models.Enums;
 
+// Randevunun işlem sürecinde alabileceği durumları belirtir.
 public enum RandevuDurumu
 {
     Beklemede = 0,

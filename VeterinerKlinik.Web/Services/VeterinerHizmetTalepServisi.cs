@@ -8,6 +8,7 @@ namespace VeterinerKlinik.Web.Services;
 
 public class VeterinerHizmetTalepServisi(AppDbContext dbContext) : IVeterinerHizmetTalepServisi
 {
+    // Bu veterinerin henüz sunmadığı ve bekleyen talebi olmayan aktif hizmetleri listeler.
     public async Task<IReadOnlyList<Hizmet>> TalepEdilebilirHizmetleriListeleAsync(string kullaniciId)
     {
         var veterinarianId = await dbContext.Veterinerler
@@ -31,6 +32,7 @@ public class VeterinerHizmetTalepServisi(AppDbContext dbContext) : IVeterinerHiz
             .ToListAsync();
     }
 
+    // Oturumdaki veterinere ait talepleri, hizmet ve veteriner bilgileriyle beraber listeler.
     public async Task<IReadOnlyList<VeterinerHizmetTalebi>> VeterinerTalepleriniListeleAsync(string kullaniciId) =>
         await dbContext.VeterinerHizmetTalepleri.AsNoTracking()
             .Include(item => item.Hizmet)
@@ -39,6 +41,7 @@ public class VeterinerHizmetTalepServisi(AppDbContext dbContext) : IVeterinerHiz
             .OrderByDescending(item => item.OlusturulmaZamani)
             .ToListAsync();
 
+    // Yönetim ekranında karar bekleyen talepleri eski tarihten yeniye doğru sıralar.
     public async Task<IReadOnlyList<VeterinerHizmetTalebi>> BekleyenTalepleriListeleAsync() =>
         await dbContext.VeterinerHizmetTalepleri.AsNoTracking()
             .Include(item => item.Veteriner)
@@ -47,6 +50,7 @@ public class VeterinerHizmetTalepServisi(AppDbContext dbContext) : IVeterinerHiz
             .OrderBy(item => item.OlusturulmaZamani)
             .ToListAsync();
 
+    // Veteriner için hizmet talebi oluşturur; geçersiz veya yinelenen talepte false döner.
     public async Task<bool> TalepOlusturAsync(string kullaniciId, int hizmetId)
     {
         var veterinarian = await dbContext.Veterinerler
@@ -72,6 +76,7 @@ public class VeterinerHizmetTalepServisi(AppDbContext dbContext) : IVeterinerHiz
         return true;
     }
 
+    // Yönetici kararına göre talebi onaylar veya reddeder; onayda veteriner-hizmet bağlantısını da ekler.
     public async Task<bool> TalepKarariniVerAsync(int talepId, bool onayla)
     {
         var request = await dbContext.VeterinerHizmetTalepleri

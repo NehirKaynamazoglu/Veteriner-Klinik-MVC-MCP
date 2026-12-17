@@ -1,10 +1,12 @@
 @model VeterinerKlinik.Web.Models.ViewModels.KlinikFormViewModel
+@* Klinik formu giriş ViewModel'ine bağlanır; form alanları asp-for ile model değerlerini alır. *@
 @{
     ViewData["Title"] = Model.Id == 0 ? "Klinik Ekle" : "Klinik Düzenle";
 }
 
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
+    @* POST formu Kaydet action'ına gider; form Tag Helper isteğe doğrulama tokenı ekler. *@
     <form asp-action="Kaydet" method="post">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Yeni üye hesabı açma formundaki bilgileri ve parola tekrarını taşır.
 public class KayitViewModel
 {
     [Required(ErrorMessage = "Ad zorunludur.")]

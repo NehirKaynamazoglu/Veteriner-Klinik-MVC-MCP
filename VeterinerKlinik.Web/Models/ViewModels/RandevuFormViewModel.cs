@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Randevu formundan gelen alanları ve ekranda seçilecek açılır liste seçeneklerini taşır.
 public class RandevuFormViewModel
 {
     [Required(ErrorMessage = "Evcil hayvan seçiniz.")]

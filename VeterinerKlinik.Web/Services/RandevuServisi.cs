@@ -13,6 +13,7 @@ public class RandevuServisi(
     IKullaniciVeriErisimiServisi erisimServisi,
     TimeProvider timeProvider) : IRandevuServisi
 {
+    // Yetkili kullanıcının randevularını arama ve sayfa numarasına göre getirir.
     public async Task<SayfaliListe<Randevu>> SayfaliListeleAsync(
         string kullaniciId, string rol, string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
@@ -40,6 +41,7 @@ public class RandevuServisi(
             cancellationToken: cancellationToken);
     }
 
+    // Id ile yetki kapsamındaki randevuyu bulur; önce süresi geçmiş onayları tamamlandı yapar.
     public async Task<Randevu?> GetirAsync(
         int id, string kullaniciId, string rol, CancellationToken cancellationToken = default)
     {
@@ -48,6 +50,7 @@ public class RandevuServisi(
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
     }
 
+    // Web formundan gelen randevuyu ortak kurallarla oluşturur; işlem başarılıysa true verir.
     public async Task<bool> OlusturAsync(
         int evcilHayvanId,
         int veterinerId,
@@ -68,6 +71,7 @@ public class RandevuServisi(
             null,
             cancellationToken) is not null;
 
+    // API çağrısı için oluşturma işlemini yapar ve oluşan randevuyu döndürür; uygun değilse null gelir.
     public Task<Randevu?> OlusturApiAsync(
         int evcilHayvanId,
         int veterinerId,
@@ -89,6 +93,7 @@ public class RandevuServisi(
             uyeId,
             cancellationToken);
 
+    // Hayvan, hekim, hizmet ve saat uygunluğunu kontrol edip veritabanına yeni randevu ekler.
     private async Task<Randevu?> RandevuOlusturAsync(
         int evcilHayvanId,
         int veterinerId,
@@ -130,6 +135,7 @@ public class RandevuServisi(
             return null;
         }
 
+        // Başlangıç ve bitişi yerel klinik saatine göre hesaplayıp daha sonra veritabanı için UTC'ye çeviriyoruz.
         var localStart = DateTime.SpecifyKind(baslangicYerel, DateTimeKind.Unspecified);
         var localEnd = localStart.AddMinutes(service.SureDakika);
         var localNow = timeProvider.GetLocalNow().DateTime;
@@ -140,6 +146,7 @@ public class RandevuServisi(
 
         var startUtc = TimeZoneInfo.ConvertTimeToUtc(localStart, TimeZoneInfo.Local);
         var endUtc = TimeZoneInfo.ConvertTimeToUtc(localEnd, TimeZoneInfo.Local);
+        // Aynı hekim ve gün için eşzamanlı iki isteğin aynı boşluğu kapmaması için kaydı tek işlemde yürütüyoruz.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock({veterinerId}, {DateOnly.FromDateTime(localStart).DayNumber})",
@@ -167,6 +174,7 @@ public class RandevuServisi(
         return appointment;
     }
 
+    // Randevunun yeni durumunu ve işlem yapan kişinin yetkisini kontrol edip sonucu mesajla birlikte döndürür.
     public async Task<RandevuDurumGuncellemeSonucu> DurumGuncelleAsync(
         int randevuId,
         RandevuDurumu yeniDurum,
@@ -216,6 +224,7 @@ public class RandevuServisi(
         return new(true, "Randevu durumu güncellendi.");
     }
 
+    // Tamamlanmış randevunun muayene notunu yalnızca yönetici veya ilgili veteriner için günceller.
     public async Task<bool> MuayeneNotuGuncelleAsync(
         int randevuId,
         string? muayeneNotu,
@@ -239,6 +248,7 @@ public class RandevuServisi(
         return true;
     }
 
+    // Id ile randevuyu siler; kayıt yoksa açıklayıcı hata fırlatır.
     public async Task SilAsync(int id)
     {
         var randevu = await dbContext.Randevular.FirstOrDefaultAsync(item => item.Id == id)
@@ -247,6 +257,7 @@ public class RandevuServisi(
         await dbContext.SaveChangesAsync();
     }
 
+    // Liste ve detay sorgularında randevuya bağlı bilgileri de yükler.
     private static IQueryable<Randevu> RandevuSorgusu(IQueryable<Randevu> query) =>
         query.AsNoTracking()
             .Include(item => item.EvcilHayvan)
@@ -254,9 +265,11 @@ public class RandevuServisi(
             .Include(item => item.Veteriner)
             .Include(item => item.Hizmet);
 
+    // Bitiş zamanı geçmiş onaylı randevuları tamamlandı durumuna alıp değişiklikleri kaydeder.
     public async Task GecmisOnayliRandevulariTamamlaAsync(CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        // Yalnızca zamanı geçmiş ve hâlâ onaylı olanları çekerek gereksiz kayıtları işlemiyoruz.
         var overdueAppointments = await dbContext.Randevular
             .Where(item => item.Durum == RandevuDurumu.Onaylandi && item.BitisZamani <= now)
             .ToListAsync(cancellationToken);

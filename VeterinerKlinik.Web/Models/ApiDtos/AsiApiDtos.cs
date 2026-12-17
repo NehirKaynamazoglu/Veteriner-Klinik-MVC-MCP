@@ -1,6 +1,6 @@
 namespace VeterinerKlinik.Web.Models.ApiDtos;
 
-/// <summary>A vaccination record for a pet.</summary>
+/// <summary>Hayvanın aşı adı, tarihleri ve uygulayan veteriner bilgisini API yanıtında taşır.</summary>
 public sealed record AsiKaydiApiDto(
     int Id,
     string AsiAdi,
@@ -9,7 +9,7 @@ public sealed record AsiKaydiApiDto(
     string VeterinerAdi,
     string? Not);
 
-/// <summary>Vaccination history and upcoming or overdue doses for a pet.</summary>
+/// <summary>Hayvanın aşı geçmişiyle yaklaşan ve geciken dozları API yanıtında bir arada taşır.</summary>
 public sealed record EvcilHayvanAsiApiDto(
     int EvcilHayvanId,
     string EvcilHayvanAdi,

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Bir hayvana yapılan aşıyı, sonraki doz tarihini ve uygulayan veterineri tutar.
 public class AsiKaydi
 {
     [Key]

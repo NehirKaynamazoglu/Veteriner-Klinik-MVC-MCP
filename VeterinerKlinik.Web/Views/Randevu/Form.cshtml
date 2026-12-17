@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.RandevuFormViewModel
+@* Randevu bilgileri giriş ViewModel'ine bağlanır; seçim listeleri controller'dan gelir ve sunucuda tekrar doğrulanır. *@
 @{
     ViewData["Title"] = "Randevu Oluştur";
 }
@@ -6,6 +7,7 @@
 <section class="management-page form-page">
     <h1>Randevu Oluştur</h1>
     <p class="text-muted">Randevu isteği veteriner onayına iletilir. Saat müsaitliği ve çakışmalar kayıttan önce denetlenir.</p>
+    @* POST formu Kaydet action'ına gider; asp-for alanları modelle eşler, form tokenı isteği korumaya yardım eder. *@
     <form asp-action="Kaydet" method="post">
         <div asp-validation-summary="All" class="validation-summary validation-alert"
              role="alert" aria-live="assertive"></div>
@@ -42,6 +44,7 @@
     </form>
 </section>
 @section Scripts {
+    @* Hizmet değişince küçük betik GET action'ından uygun veteriner seçeneklerini alıp listeyi günceller. *@
     <script>
         const serviceSelect = document.getElementById("HizmetId");
         const veterinarianSelect = document.getElementById("VeterinerId");

@@ -10,6 +10,8 @@ using VeterinerKlinik.Web.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Uygulamada kullanılacak sayfa/API özelliklerini ve servisleri Build çağrısından önce kaydediyoruz.
+// Scoped kayıtlar her web isteği için ayrı bir servis örneği sağlar; veritabanı bağlantısı da burada hazırlanır.
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -89,6 +91,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
+// Middleware'lerin sırası önemli: önce güvenli bağlantı ve statik dosyalar, sonra adres çözümü,
+// ardından giriş/yetki kontrolleri çalışır.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -116,6 +120,7 @@ if (app.Environment.IsDevelopment())
 
 using (var scope = app.Services.CreateScope())
 {
+    // Uygulama açılırken örnek başlangıç verilerini ekleyebilmek için ayrı bir servis kapsamı açıyoruz.
     await SeedVerisi.InitializeAsync(scope.ServiceProvider);
 }
 

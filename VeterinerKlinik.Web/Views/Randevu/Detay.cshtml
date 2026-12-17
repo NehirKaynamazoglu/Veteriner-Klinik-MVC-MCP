@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.RandevuDetayViewModel
+@* Duruma ve kullanıcı rolüne göre işlem formlarını koşullu gösterir; id route'u ilgili randevuyu belirtir. *@
 @{
     ViewData["Title"] = "Randevu Detayı";
     var randevu = Model.Randevu;
@@ -29,6 +30,7 @@
         @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Beklemede)
         {
             <div class="button-group">
+                @* Yalnızca bekleyen randevu için POST ile yeni durum gönderilir; hidden alanlar action'ın beklediği değerlerdir. *@
                 <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post">
                     <input asp-for="Id" type="hidden" />
                     <input type="hidden" name="YeniDurum" value="Onaylandi" />
@@ -43,6 +45,7 @@
         }
         @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi)
         {
+            @* Onaylı randevuda muayene notu ve yeni durum aynı form nesnesiyle gönderilir. *@
             <form asp-action="DurumGuncelle" method="post" class="form-page">
                 <div asp-validation-summary="All" class="validation-summary"></div>
                 <input asp-for="Id" type="hidden" />
@@ -59,6 +62,7 @@
     @if (randevu.Durum == VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Tamamlandi
          && (Model.YoneticiMi || Model.VeterinerMi))
     {
+        @* Tamamlanmış randevuda mevcut muayene notunu ayrıca güncellemek için POST edilir. *@
         <form asp-action="MuayeneNotuKaydet" method="post" class="form-page">
             <div asp-validation-summary="All" class="validation-summary"></div>
             <input asp-for="Id" type="hidden" />
@@ -74,6 +78,7 @@
          && randevu.Durum is VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Beklemede
              or VeterinerKlinik.Web.Models.Enums.RandevuDurumu.Onaylandi)
     {
+        @* Beklemede/onaylı randevuyu iptal etmek için id ve yeni durum POST gövdesinde gönderilir. *@
         <form asp-action="DurumGuncelle" asp-route-id="@randevu.Id" method="post" class="button-group">
             <input asp-for="Id" type="hidden" />
             <input type="hidden" name="YeniDurum" value="IptalEdildi" />

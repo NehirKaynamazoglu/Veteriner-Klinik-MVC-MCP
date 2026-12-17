@@ -7,6 +7,7 @@ namespace VeterinerKlinik.Web.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<UygulamaKullanicisi>(options)
 {
+    // Bu DbSet'ler uygulamadaki varlıkları veritabanı tabloları gibi sorgulamamızı sağlar.
     public DbSet<Klinik> Klinikler => Set<Klinik>();
 
     public DbSet<Hizmet> Hizmetler => Set<Hizmet>();
@@ -25,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Randevu> Randevular => Set<Randevu>();
 
+    // Burada tablolar arasındaki ilişkileri ve para/kilo gibi sayısal alanların saklanma biçimini tanımlıyoruz.
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

@@ -12,6 +12,8 @@ namespace VeterinerKlinik.Web.Controllers;
 [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
 public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Controller
 {
+    // Arama ve sayfa numarası adresteki parametrelerden gelir; erişebildiğimiz hayvan listesini gösterir.
+    // ViewData arama değerini yalnızca bu istekte sayfaya taşır.
     public async Task<IActionResult> Index(
         string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
@@ -21,6 +23,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         return View(hayvanlar);
     }
 
+    // Adresteki id ile hayvanı bulur; bulunamazsa 404, bulunursa detay sayfasını döndürür.
     public async Task<IActionResult> Detay(int id)
     {
         var hayvan = await evcilHayvanServisi.HayvanGetirAsync(id, KullaniciId, AktifRol);
@@ -33,6 +36,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
             });
     }
 
+    // Yeni kayıt formunu açar; veterinerlerin yeni hayvan kaydı açmasına izin verilmez.
     public async Task<IActionResult> Olustur()
     {
         if (User.IsInRole(KullaniciRolleri.Veteriner))
@@ -49,6 +53,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
     }
 
     [HttpGet]
+    // GET isteği adresteki id'ye göre kaydı bulup düzenleme formunu hazırlar.
     public async Task<IActionResult> Duzenle(int id)
     {
         var hayvan = await evcilHayvanServisi.HayvanGetirAsync(id, KullaniciId, AktifRol);
@@ -76,6 +81,8 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST ile form alanları model nesnesine bağlanır; doğrulama geçerse kaydedip listeye yönlendirir.
+    // Form modeli entity'den ayrı olduğu için kullanıcı yalnızca izin verilen alanları gönderebilir.
     public async Task<IActionResult> Kaydet(EvcilHayvanFormViewModel model)
     {
         if (User.IsInRole(KullaniciRolleri.Veteriner) && model.Id == 0)
@@ -83,6 +90,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
             return Forbid();
         }
 
+        // Veteriner düzenlerken kayıt sahibini değiştiremesin diye mevcut kaydın sahibini koruyoruz.
         var ownerId = User.IsInRole(KullaniciRolleri.Admin) ? model.SahipId : KullaniciId;
         if (User.IsInRole(KullaniciRolleri.Veteriner))
         {
@@ -140,6 +148,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST ile id üzerinden silme işlemi yapılır; sonuç mesajı TempData ile yönlendirme sonrasına taşınır.
     public async Task<IActionResult> Sil(int id)
     {
         try
@@ -155,6 +164,8 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         return RedirectToAction(nameof(Index));
     }
 
+    // Hayvan id'si, arama ve sayfa numarası adres/form parametrelerinden gelir; eşleşen aşıları listeler.
+    // ViewData bu istekteki filtreleri görünümde tutar, iptal işareti uzun sorgunun durdurulmasına yardım eder.
     public async Task<IActionResult> Asilar(
         int? evcilHayvanId,
         string? arama,
@@ -174,6 +185,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
             KullaniciId, AktifRol, evcilHayvanId, arama, page, cancellationToken));
     }
 
+    // İsteğe bağlı hayvan id'sini kontrol edip yeni aşı formunu ve seçim listelerini hazırlar.
     public async Task<IActionResult> AsiOlustur(int? evcilHayvanId)
     {
         if (evcilHayvanId.HasValue
@@ -191,6 +203,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         return View("AsiForm", model);
     }
 
+    // Adresteki aşı id'siyle kaydı bulur ve var olan değerleri forma taşır.
     public async Task<IActionResult> AsiDuzenle(int id)
     {
         var asi = await evcilHayvanServisi.AsiGetirAsync(id, KullaniciId, AktifRol);
@@ -215,6 +228,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST formundaki değerleri aşı kaydına dönüştürür; geçersiz veri varsa seçimleri yeniden yükleyip formu gösterir.
     public async Task<IActionResult> AsiKaydet(AsiKaydiFormViewModel model)
     {
         if (ModelState.IsValid)
@@ -244,6 +258,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Aşı id'si ile silmeyi dener; sonuç mesajını yönlendirme sonrasında göstermek için TempData'ya yazar.
     public async Task<IActionResult> AsiSil(int id, int? evcilHayvanId)
     {
         var deleted = await evcilHayvanServisi.AsiSilAsync(id, KullaniciId, AktifRol);
@@ -253,12 +268,14 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         return RedirectToAction(nameof(Asilar), new { evcilHayvanId });
     }
 
+    // Oturumdaki kişinin kimliği ve rolü, servislerin hangi kayıtları göstermesi gerektiğini belirler.
     private string? KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier);
     private string AktifRol =>
         User.IsInRole(KullaniciRolleri.Admin) ? KullaniciRolleri.Admin
         : User.IsInRole(KullaniciRolleri.Veteriner) ? KullaniciRolleri.Veteriner
         : KullaniciRolleri.Uye;
 
+    // Yalnızca yöneticiler sahip listesini görebildiği için seçimleri gerektiğinde doldurur.
     private async Task SahipSecenekleriniDoldurAsync(EvcilHayvanFormViewModel model)
     {
         if (!User.IsInRole(KullaniciRolleri.Admin))
@@ -271,6 +288,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
             new SelectListItem($"{item.Ad} {item.Soyad} ({item.Email})", item.Id)).ToList();
     }
 
+    // Form tekrar gösterilecekse sahip listesini ve varsa mevcut fotoğraf yolunu yeniden yükler.
     private async Task FormSecenekleriniDoldurAsync(EvcilHayvanFormViewModel model)
     {
         await SahipSecenekleriniDoldurAsync(model);
@@ -282,6 +300,7 @@ public class EvcilHayvanController(IEvcilHayvanServisi evcilHayvanServisi) : Con
         }
     }
 
+    // Aşı formundaki hayvan ve veteriner açılır listelerini servislerden getirir.
     private async Task AsiSecenekleriniDoldurAsync(AsiKaydiFormViewModel model)
     {
         var pets = await evcilHayvanServisi.HayvanlariListeleAsync(KullaniciId, AktifRol);

@@ -1,6 +1,6 @@
 namespace VeterinerKlinik.Web.Models.ApiDtos;
 
-/// <summary>Veterinarian information returned by the API.</summary>
+/// <summary>Veterinerin temel profilini ve sunduğu hizmetleri API yanıtında taşır.</summary>
 public sealed record VeterinerApiDto(
     int Id,
     string AdSoyad,
@@ -10,10 +10,10 @@ public sealed record VeterinerApiDto(
     bool AktifMi,
     IReadOnlyList<string> Hizmetler);
 
-/// <summary>A time range during which a veterinarian can accept the requested service.</summary>
+/// <summary>Veterinerin hizmet verebildiği boş saat aralığının başlangıç ve bitişini tutar.</summary>
 public sealed record BosSaatAraligiApiDto(TimeOnly Baslangic, TimeOnly Bitis);
 
-/// <summary>A veterinarian and the open time ranges available for the requested date.</summary>
+/// <summary>İstenen tarih için veteriner bilgisini ve uygun saat aralıklarını bir arada taşır.</summary>
 public sealed record VeterinerUygunlukApiDto(
     int VeterinerId,
     string VeterinerAdi,

@@ -8,6 +8,7 @@ namespace VeterinerKlinik.Web.Controllers;
 
 public class HizmetController(IHizmetServisi hizmetServisi) : Controller
 {
+    // Arama ve page adres parametreleriyle hizmet listesini getirir; ViewData arama metnini bu görünüm isteğine taşır.
     public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
         var hizmetler = await hizmetServisi.SayfaliListeleAsync(
@@ -16,6 +17,7 @@ public class HizmetController(IHizmetServisi hizmetServisi) : Controller
         return View(hizmetler);
     }
 
+    // Adresteki hizmet id'sini bulup detayını gösterir; bulunmayan veya gizli kayıt için 404 döner.
     public async Task<IActionResult> Detay(int id)
     {
         var hizmet = await hizmetServisi.GetirAsync(id);
@@ -25,9 +27,11 @@ public class HizmetController(IHizmetServisi hizmetServisi) : Controller
     }
 
     [Authorize(Roles = "Admin")]
+    // Yönetici için yeni hizmet formunu açar; form alanları ayrı bir ViewModel'de tutulur.
     public IActionResult Olustur() => View("Form", new HizmetFormViewModel());
 
     [Authorize(Roles = "Admin")]
+    // GET isteğindeki hizmet id'siyle kaydı bulup düzenleme formunu doldurur.
     public async Task<IActionResult> Duzenle(int id)
     {
         var hizmet = await hizmetServisi.GetirAsync(id);
@@ -50,6 +54,7 @@ public class HizmetController(IHizmetServisi hizmetServisi) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    // POST formunu ViewModel'e bağlar; doğrulama başarılıysa entity oluşturup kaydeder ve detayına yönlendirir.
     public async Task<IActionResult> Kaydet(HizmetFormViewModel model)
     {
         if (!ModelState.IsValid)
@@ -81,6 +86,7 @@ public class HizmetController(IHizmetServisi hizmetServisi) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    // POST ile id üzerinden hizmeti siler; sonucu TempData ile yönlendirme sonrasındaki sayfaya aktarır.
     public async Task<IActionResult> Sil(int id)
     {
         try

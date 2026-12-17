@@ -6,6 +6,7 @@ namespace VeterinerKlinik.Web.Models.ViewModels;
 
 public class KullaniciYonetimFormViewModel : IValidatableObject
 {
+    // Id boşsa form yeni hesap içindir; doluysa var olan hesap güncellenir.
     public string? Id { get; set; }
 
     [Required(ErrorMessage = "Ad zorunludur.")]
@@ -48,6 +49,7 @@ public class KullaniciYonetimFormViewModel : IValidatableObject
 
     public List<SelectListItem> Klinikler { get; set; } = [];
 
+    // Rol seçimine bağlı ek zorunlulukları kontrol eder; hataları ilgili form alanına bağlar.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (string.IsNullOrWhiteSpace(Id) && string.IsNullOrWhiteSpace(GeciciParola))

@@ -1,10 +1,12 @@
 @model VeterinerKlinik.Web.Models.ViewModels.EvcilHayvanFormViewModel
+@* Formdaki asp-for alanları bu ViewModel'e bağlanır; entity yerine form modeli kullanmak gelen alanları sınırlar. *@
 @{
     ViewData["Title"] = Model.Id == 0 ? "Evcil Hayvan Ekle" : "Evcil Hayvan Düzenle";
 }
 
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
+    @* POST hedefi Kaydet action'ıdır; dosya seçimi için multipart kullanılır ve form tokenı isteği korur. *@
     <form asp-controller="EvcilHayvan" asp-action="Kaydet" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />

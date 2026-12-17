@@ -13,6 +13,7 @@ public class KullaniciController(
     IKullaniciYonetimServisi kullaniciServisi,
     IKlinikServisi klinikServisi) : Controller
 {
+    // Arama metni ve sayfa numarasıyla kullanıcıları listeler; ViewData arama kutusunu bu istekte doldurur.
     public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
         var users = await kullaniciServisi.SayfaliListeleAsync(arama, page, cancellationToken);
@@ -20,6 +21,7 @@ public class KullaniciController(
         return View(users);
     }
 
+    // Yeni kullanıcı formunu açar ve rol/klinik seçimlerini doldurur.
     public async Task<IActionResult> Olustur()
     {
         var model = new KullaniciYonetimFormViewModel();
@@ -27,6 +29,7 @@ public class KullaniciController(
         return View("Form", model);
     }
 
+    // Adresteki kullanıcı id'sini bulur, kullanıcı bilgilerini ve form seçeneklerini düzenleme için hazırlar.
     public async Task<IActionResult> Duzenle(string id)
     {
         var user = await kullaniciServisi.GetirAsync(id);
@@ -52,6 +55,7 @@ public class KullaniciController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST formundan gelen kullanıcı bilgileriyle hesap oluşturur; doğrulama ve kayıt başarılıysa listeye yönlendirir.
     public async Task<IActionResult> Olustur(KullaniciYonetimFormViewModel model)
     {
         if (!string.IsNullOrWhiteSpace(model.Id))
@@ -83,6 +87,7 @@ public class KullaniciController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST formunu mevcut kullanıcı hesabına uygular; işlem sonunda listeye gider veya hata mesajını formda gösterir.
     public async Task<IActionResult> Kaydet(KullaniciYonetimFormViewModel model)
     {
         if (string.IsNullOrWhiteSpace(model.Id))
@@ -114,6 +119,7 @@ public class KullaniciController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Id ile kullanıcıyı siler; aktif kullanıcının id'si, kendi hesabının silinmesini engellemek için servise gider.
     public async Task<IActionResult> Sil(string id)
     {
         if (string.IsNullOrWhiteSpace(id))
@@ -140,6 +146,7 @@ public class KullaniciController(
         return RedirectToAction(nameof(Index));
     }
 
+    // Formdaki rol ve aktif klinik seçimlerini servislerden alıp ViewModel'e ekler.
     private async Task SecenekleriDoldurAsync(KullaniciYonetimFormViewModel model)
     {
         model.Roller =

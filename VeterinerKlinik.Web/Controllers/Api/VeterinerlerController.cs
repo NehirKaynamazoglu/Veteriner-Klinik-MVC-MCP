@@ -14,6 +14,7 @@ public sealed class VeterinerlerController(IApiSorguServisi apiSorguServisi) : C
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<VeterinerApiDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    // Sorgu adresindeki uzmanlık, hizmet ve aktiflik filtreleriyle veterinerleri JSON olarak listeler.
     public async Task<ActionResult<IReadOnlyList<VeterinerApiDto>>> Get(
         [FromQuery] string? uzmanlik,
         [FromQuery] int? hizmetId,

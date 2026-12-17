@@ -2,6 +2,7 @@ using VeterinerKlinik.Web.Models.Entities;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Veteriner detay sayfasına profil, müsaitlikler ve düzenleme yetkilerini gönderir.
 public class VeterinerDetayViewModel
 {
     public Veteriner Veteriner { get; set; } = null!;

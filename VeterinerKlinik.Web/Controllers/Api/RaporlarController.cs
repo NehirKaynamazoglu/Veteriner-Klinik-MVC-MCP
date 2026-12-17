@@ -14,6 +14,7 @@ public sealed class RaporlarController(IApiSorguServisi apiSorguServisi) : Contr
 {
     [HttpGet("hizmet-ciro")]
     [ProducesResponseType<IReadOnlyList<HizmetCiroApiDto>>(StatusCodes.Status200OK)]
+    // Yönetici veya veteriner için kullanıcının rolüne göre hizmet gelir raporunu JSON döndürür.
     public async Task<ActionResult<IReadOnlyList<HizmetCiroApiDto>>> HizmetCiro(
         CancellationToken cancellationToken)
     {

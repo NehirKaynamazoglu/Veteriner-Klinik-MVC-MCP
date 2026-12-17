@@ -11,6 +11,7 @@ public static class SeedVerisi
 {
     private const string KlinikAdi = "Veteriner Klinik Merkezi";
 
+    // Uygulama açılırken gerekli rollerle örnek klinik, hesap ve kayıtları oluşturur; zaten olan verileri günceller.
     public static async Task InitializeAsync(IServiceProvider services)
     {
         var dbContext = services.GetRequiredService<AppDbContext>();
@@ -171,6 +172,7 @@ public static class SeedVerisi
             clinic.Ad, userCount, servicesByName.Count, veterinarians.Count, pets.Count, vaccineCount, appointmentCount);
     }
 
+    // Sabit örnek kliniği arar; yoksa başlangıç bilgileriyle ekleyip kaydı döndürür.
     private static async Task<Klinik> GetOrCreateClinicAsync(AppDbContext dbContext)
     {
         var clinic = await dbContext.Klinikler.SingleOrDefaultAsync(item => item.Ad == KlinikAdi);
@@ -193,6 +195,7 @@ public static class SeedVerisi
         return clinic;
     }
 
+    // Örnek hizmetleri eksikse ekler ve sonrasında isimlerine göre bulunabilecek şekilde döndürür.
     private static async Task<Dictionary<string, Hizmet>> SeedServicesAsync(AppDbContext dbContext)
     {
         var seeds = new[]
@@ -217,6 +220,7 @@ public static class SeedVerisi
         return await dbContext.Hizmetler.ToDictionaryAsync(item => item.Ad);
     }
 
+    // E-posta ile hesabı bulur, gerekirse oluşturur ve istenen rolü atar; parola yoksa yeni hesap açmaz.
     private static async Task<UygulamaKullanicisi?> UpsertUserAsync(
         UserManager<UygulamaKullanicisi> userManager,
         string? password,
@@ -281,6 +285,7 @@ public static class SeedVerisi
         return user;
     }
 
+    // Kullanıcı hesabına bağlı veteriner profilini ekler veya örnek bilgilerle günceller.
     private static async Task<Veteriner> UpsertVeterinarianAsync(
         AppDbContext dbContext,
         UygulamaKullanicisi user,
@@ -305,6 +310,7 @@ public static class SeedVerisi
         return veterinarian;
     }
 
+    // Örnek veterinerin sunduğu hizmet bağlantılarını eksik olanlar için ekler.
     private static async Task AddVeterinarianServicesAsync(
         AppDbContext dbContext,
         Veteriner veterinarian,
@@ -328,6 +334,7 @@ public static class SeedVerisi
         await dbContext.SaveChangesAsync();
     }
 
+    // Eski demo saatlerini kapatır ve örnek veteriner için standart/ nöbetçi çalışma saatlerini hazırlar.
     private static async Task EnsureAvailabilityAsync(AppDbContext dbContext, int veterinarianId)
     {
         var oldDemoHours = new[]
@@ -367,6 +374,7 @@ public static class SeedVerisi
             dbContext, veterinarianId, DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(13, 0), onCall: true);
     }
 
+    // Aynı gün ve saat aralığı daha önce eklenmişse aktifleştirir, yoksa yeni müsaitlik oluşturur.
     private static async Task UpsertAvailabilityAsync(
         AppDbContext dbContext,
         int veterinarianId,
@@ -399,6 +407,7 @@ public static class SeedVerisi
         }
     }
 
+    // Örnek hayvanı sahibine göre bulup günceller; dosyası geçerli fotoğraf varsa yolunu kaydeder.
     private static async Task<EvcilHayvan> UpsertPetAsync(
         AppDbContext dbContext,
         string ownerId,
@@ -442,6 +451,7 @@ public static class SeedVerisi
         return pet;
     }
 
+    // Hayvanlara tekrar oluşturmadan örnek aşı geçmişi ekler.
     private static async Task SeedVaccinesAsync(
         AppDbContext dbContext,
         IReadOnlyList<EvcilHayvan> pets,
@@ -474,6 +484,7 @@ public static class SeedVerisi
         await dbContext.SaveChangesAsync();
     }
 
+    // Örnek hayvanlar ve veterinerler arasında henüz olmayan demo randevuları oluşturur.
     private static async Task SeedAppointmentsAsync(
         AppDbContext dbContext,
         IReadOnlyList<EvcilHayvan> pets,
@@ -525,6 +536,7 @@ public static class SeedVerisi
         await dbContext.SaveChangesAsync();
     }
 
+    // Kullanıcı/rol işlemi başarısız olursa Identity hata açıklamalarını içeren bir hata verir.
     private static void EnsureSucceeded(IdentityResult result, string message)
     {
         if (!result.Succeeded)
@@ -534,6 +546,7 @@ public static class SeedVerisi
         }
     }
 
+    // Seed sırasında oluşturulacak örnek veterinerin bilgilerini bir arada tutar.
     private sealed record VeterinerTohum(
         string Email,
         string FirstName,
@@ -543,6 +556,7 @@ public static class SeedVerisi
         string Biography,
         string[] ServiceNames);
 
+    // Örnek müşteri hesabı ve ona bağlı hayvan bilgilerini bir arada tutar.
     private sealed record MusteriTohum(
         string Email,
         string FirstName,
@@ -550,6 +564,7 @@ public static class SeedVerisi
         string Phone,
         HayvanTohum[] Pets);
 
+    // Başlangıç verisinde kullanılacak bir hayvanın temel bilgilerini tutar.
     private sealed record HayvanTohum(
         string Name,
         string Species,

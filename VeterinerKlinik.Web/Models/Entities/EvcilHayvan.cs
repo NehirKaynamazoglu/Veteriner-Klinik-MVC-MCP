@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Hayvanın sahibini, temel özelliklerini ve bağlı aşı/randevu kayıtlarını tutar.
 public class EvcilHayvan
 {
     [Key]

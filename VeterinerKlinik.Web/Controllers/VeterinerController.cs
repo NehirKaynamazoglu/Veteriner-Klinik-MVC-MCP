@@ -12,6 +12,7 @@ public class VeterinerController(
     IVeterinerServisi veterinerServisi,
     IKlinikServisi klinikServisi) : Controller
 {
+    // Arama ve sayfa numarasına göre veterinerleri listeler; arama bilgisini ViewData ile bu görünüme taşır.
     public async Task<IActionResult> Index(string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
         var veterinerler = await veterinerServisi.SayfaliListeleAsync(
@@ -20,6 +21,7 @@ public class VeterinerController(
         return View(veterinerler);
     }
 
+    // Adresteki veteriner id'sini bulur; detaylarla beraber oturum sahibinin düzenleme yetkilerini de gönderir.
     public async Task<IActionResult> Detay(int id)
     {
         var veteriner = await veterinerServisi.GetirAsync(id);
@@ -42,6 +44,7 @@ public class VeterinerController(
     }
 
     [Authorize(Roles = "Admin")]
+    // Yeni veteriner formunu açar ve seçim alanlarını doldurur.
     public async Task<IActionResult> Olustur()
     {
         var model = new VeterinerFormViewModel();
@@ -50,6 +53,7 @@ public class VeterinerController(
     }
 
     [Authorize(Roles = "Admin")]
+    // GET isteğindeki veteriner id'sini kullanıp düzenleme formunu mevcut bilgilerle hazırlar.
     public async Task<IActionResult> Duzenle(int id)
     {
         var veteriner = await veterinerServisi.GetirAsync(id);
@@ -75,6 +79,7 @@ public class VeterinerController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    // Form verisini ViewModel olarak alır; geçerliyse entity'ye aktarır, kaydedip detay sayfasına yönlendirir.
     public async Task<IActionResult> Kaydet(VeterinerFormViewModel model)
     {
         if (!ModelState.IsValid)
@@ -109,6 +114,7 @@ public class VeterinerController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    // POST id'siyle veteriner kaydını siler; işlem sonucunu TempData üzerinden liste sayfasında gösterir.
     public async Task<IActionResult> Sil(int id)
     {
         try
@@ -125,6 +131,7 @@ public class VeterinerController(
     }
 
     [Authorize(Roles = "Admin,Veteriner")]
+    // Id ile veterinerin çalışma saatlerini getirir; yalnızca o veteriner veya yönetici düzenleyebilir.
     public async Task<IActionResult> Musaitlik(int id)
     {
         var veteriner = await YetkiliVeterineriGetirAsync(id);
@@ -145,6 +152,7 @@ public class VeterinerController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Veteriner")]
+    // Formdaki gün/saat bilgisini alıp müsaitlik kaydı ekler; çakışma varsa formu hata ile tekrar gösterir.
     public async Task<IActionResult> MusaitlikEkle(int id, VeterinerMusaitlikFormViewModel model)
     {
         var veteriner = await YetkiliVeterineriGetirAsync(id);
@@ -182,6 +190,7 @@ public class VeterinerController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Veteriner")]
+    // Veteriner id'si ve müsaitlik id'siyle kaydı pasife alır, ardından müsaitlik sayfasına yönlendirir.
     public async Task<IActionResult> MusaitlikPasifeAl(int id, int musaitlikId)
     {
         if (await YetkiliVeterineriGetirAsync(id) is null)
@@ -193,6 +202,7 @@ public class VeterinerController(
         return RedirectToAction(nameof(Musaitlik), new { id });
     }
 
+    // İstekteki oturum bilgisiyle id'ye ait veterinerin bu kullanıcı tarafından düzenlenip düzenlenemeyeceğini bulur.
     private async Task<Veteriner?> YetkiliVeterineriGetirAsync(int id)
     {
         return await veterinerServisi.YetkiliVeterineriGetirAsync(
@@ -201,6 +211,7 @@ public class VeterinerController(
             User.IsInRole("Admin"));
     }
 
+    // Formun klinik ve veteriner hesabı açılır listelerini doldurur; mevcut hesap id'si düzenlemede listede tutulur.
     private async Task FormSecenekleriniDoldurAsync(VeterinerFormViewModel model, string? mevcutHesapId = null)
     {
         var klinikler = await klinikServisi.ListeleAsync(true);
@@ -211,6 +222,7 @@ public class VeterinerController(
             .ToList();
     }
 
+    // Ekranda Türkçe görünen gün adlarını, uygulamanın kullandığı gün değerleriyle eşleştirir.
     private static List<SelectListItem> GunSecenekleriniGetir() =>
         new()
         {

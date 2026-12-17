@@ -9,6 +9,7 @@ namespace VeterinerKlinik.Web.Controllers;
 [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner)]
 public class RaporController(IRaporServisi raporServisi) : Controller
 {
+    // Oturumdaki kullanıcıyı ve rolünü kontrol ederek rapor verisini alıp sayfaya gönderir.
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

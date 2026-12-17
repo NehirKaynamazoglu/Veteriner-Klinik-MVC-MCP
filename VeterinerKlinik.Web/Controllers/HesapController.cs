@@ -12,6 +12,7 @@ public class HesapController(
     : Controller
 {
     [HttpGet]
+    // GET giriş sayfasını açar; returnUrl adresi girişten sonra dönülecek sayfayı taşır.
     public IActionResult Giris(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -24,6 +25,7 @@ public class HesapController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST formunu GirisViewModel'e bağlar, bilgileri kontrol eder ve başarılıysa güvenli dönüş adresine gider.
     public async Task<IActionResult> Giris(GirisViewModel model)
     {
         if (!ModelState.IsValid)
@@ -64,6 +66,7 @@ public class HesapController(
     }
 
     [HttpGet]
+    // Kayıt formunu açar; zaten oturum açmış kişiyi ana sayfaya yönlendirir.
     public IActionResult Kayit()
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -76,6 +79,7 @@ public class HesapController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST ile formdan gelen bilgileri yeni kullanıcı hesabına çevirir; başarılı işlemden sonra ana sayfaya gider.
     public async Task<IActionResult> Kayit(KayitViewModel model)
     {
         if (!ModelState.IsValid)
@@ -118,6 +122,7 @@ public class HesapController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Oturumu kapatır ve ana sayfaya yönlendirir; form tokenı isteğin güvenliğini destekler.
     public async Task<IActionResult> Cikis()
     {
         await signInManager.SignOutAsync();
@@ -125,8 +130,10 @@ public class HesapController(
     }
 
     [HttpGet]
+    // Yetkisi olmayan kullanıcıya erişim açıklaması sayfasını gösterir.
     public IActionResult ErisimEngellendi() => View();
 
+    // Identity'den gelen hesap hatalarını formda gösterilebilecek hata listesine ekler.
     private void AddIdentityErrors(IdentityResult result)
     {
         foreach (var error in result.Errors)

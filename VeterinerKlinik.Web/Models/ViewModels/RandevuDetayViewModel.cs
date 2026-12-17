@@ -4,6 +4,7 @@ using VeterinerKlinik.Web.Models.Enums;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Randevu detay görünümüne kaydı, kullanıcı rolünü ve durum/not formundaki değerleri taşır.
 public class RandevuDetayViewModel
 {
     public Randevu Randevu { get; set; } = null!;

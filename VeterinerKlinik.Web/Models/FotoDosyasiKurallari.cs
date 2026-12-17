@@ -4,8 +4,10 @@ namespace VeterinerKlinik.Web.Models;
 
 public static class FotoDosyasiKurallari
 {
+    // Fotoğraflar için ortak dosya boyutu sınırı; yükleme ve mevcut dosya kontrollerinde kullanılır.
     public const long MaksimumBoyutBayt = 5 * 1024 * 1024;
 
+    // Yüklenen fotoğrafın uzantısını, boyutunu ve gerçek dosya içeriğini kontrol eder; hata yoksa null döner.
     public static string? YuklemeHatasi(IFormFile? foto)
     {
         if (foto is null || (foto.Length == 0 && string.IsNullOrWhiteSpace(foto.FileName)))
@@ -44,6 +46,7 @@ public static class FotoDosyasiKurallari
             : "Fotoğraf içeriği dosya uzantısıyla eşleşmiyor veya geçerli bir görsel değil.";
     }
 
+    // Diskte bulunan fotoğrafın boyutunun ve görsel başlığının geçerli olup olmadığını kontrol eder.
     public static bool MevcutDosyaGecerliMi(string path)
     {
         var info = new FileInfo(path);
@@ -58,6 +61,7 @@ public static class FotoDosyasiKurallari
         return IcerikTuruBul(header[..bytesRead]) is not null;
     }
 
+    // Dosyanın ilk baytlarından JPEG, PNG veya WEBP türünü anlamaya çalışır.
     private static string? IcerikTuruBul(ReadOnlySpan<byte> header)
     {
         if (header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)

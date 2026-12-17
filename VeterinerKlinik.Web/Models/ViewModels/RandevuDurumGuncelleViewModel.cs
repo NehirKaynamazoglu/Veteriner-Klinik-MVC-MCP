@@ -3,6 +3,7 @@ using VeterinerKlinik.Web.Models.Enums;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Randevu durumunu veya muayene notunu güncelleyen form alanlarını taşır.
 public sealed class RandevuDurumGuncelleViewModel
 {
     [Required]

@@ -12,6 +12,7 @@ public static class KlinikMcpAraclari
 {
     [McpServerTool(Name = "uygun_saatler")]
     [Description("Aktif hizmet için belirtilen tarihte uygun veteriner ve boş saat aralıklarını getirir.")]
+    // MCP aracına verilen hizmet ve tarih için uygun saatleri sorgular; sonuç bulunamazsa açıklayıcı hata verir.
     public static async Task<IReadOnlyList<VeterinerUygunlukApiDto>> UygunSaatler(
         [Description("Aktif hizmetin kimliği")] int hizmetId,
         [Description("Tarih, YYYY-MM-DD biçiminde")] DateOnly tarih,
@@ -24,6 +25,7 @@ public static class KlinikMcpAraclari
 
     [McpServerTool(Name = "asi_takvimi")]
     [Description("Kullanıcının yetkili olduğu hayvanın aşı geçmişi, yaklaşan ve geciken dozlarını getirir.")]
+    // Giriş yapan kişinin kimliğini kullanarak erişebildiği hayvanın aşı takvimini getirir.
     public static async Task<EvcilHayvanAsiApiDto> AsiTakvimi(
         [Description("Evcil hayvanın kimliği")] int evcilHayvanId,
         ClaimsPrincipal user,
@@ -38,6 +40,7 @@ public static class KlinikMcpAraclari
 
     [McpServerTool(Name = "randevu_olustur")]
     [Description("Kullanıcı kapsamı, hizmet süresi, çalışma saatleri ve çakışma kurallarını doğrulayarak randevu isteği oluşturur.")]
+    // MCP isteğindeki hayvan, veteriner, hizmet ve saati doğrular; uygunsa randevu oluşturup yanıtını döndürür.
     public static async Task<RandevuApiDto> RandevuOlustur(
         [Description("Evcil hayvanın kimliği")] int evcilHayvanId,
         [Description("Veterinerin kimliği")] int veterinerId,
@@ -87,6 +90,7 @@ public static class KlinikMcpAraclari
                ?? throw new InvalidOperationException("Oluşturulan randevu yanıtı yüklenemedi.");
     }
 
+    // Oturum bilgisinden kullanıcı id'sini ve uygulamadaki rolünü çıkarır.
     private static (string KullaniciId, string Rol) KimligiCoz(ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);

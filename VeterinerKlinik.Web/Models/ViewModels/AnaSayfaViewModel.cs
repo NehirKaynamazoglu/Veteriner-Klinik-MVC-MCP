@@ -1,5 +1,6 @@
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Ana sayfanın klinik, hizmet ve oturum açmış kullanıcıya ait gösterim bilgilerini taşır.
 public sealed class AnaSayfaViewModel
 {
     public KlinikOzetViewModel Klinik { get; init; } = new();
@@ -16,6 +17,7 @@ public sealed class AnaSayfaViewModel
         "Evcil dostlarınızın sağlık yolculuğunu kolayca takip edebilmeniz için buradayız.";
 }
 
+// Ana sayfada gösterilecek klinik iletişim ve çalışma saatlerini tutar.
 public sealed class KlinikOzetViewModel
 {
     public string Ad { get; init; } = "Veteriner Klinik Merkezi";
@@ -31,6 +33,7 @@ public sealed class KlinikOzetViewModel
     public string KapanisSaati { get; init; } = "18:00";
 }
 
+// Hizmet kartında gösterilecek kısa hizmet bilgisini tutar.
 public sealed class HizmetOzetViewModel
 {
     public string Ad { get; init; } = string.Empty;

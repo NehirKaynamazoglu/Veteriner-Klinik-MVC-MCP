@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Hizmet ekleme/düzenleme formunun kullanıcıdan aldığı alanları taşır.
 public class HizmetFormViewModel
 {
     public int Id { get; set; }

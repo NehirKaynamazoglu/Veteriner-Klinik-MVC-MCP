@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.SayfaliListe<VeterinerKlinik.Web.Models.Entities.AsiKaydi>
+@* Arama formu GET ile filtreleri adrese koyar; alttaki döngü o sayfadaki aşıları satır satır gösterir. *@
 @{
     ViewData["Title"] = "Aşı Kayıtları";
     var today = DateOnly.FromDateTime(DateTime.Today);

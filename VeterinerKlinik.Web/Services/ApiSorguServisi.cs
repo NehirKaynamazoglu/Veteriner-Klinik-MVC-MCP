@@ -13,6 +13,7 @@ public sealed class ApiSorguServisi(
     IKullaniciVeriErisimiServisi erisimServisi,
     IRandevuServisi randevuServisi) : IApiSorguServisi
 {
+    // İsteğe bağlı uzmanlık, hizmet ve aktiflik filtreleriyle veterinerleri API yanıtı biçiminde getirir.
     public async Task<IReadOnlyList<VeterinerApiDto>> VeterinerleriGetirAsync(
         string? uzmanlik, int? hizmetId, bool? aktifMi, CancellationToken cancellationToken)
     {
@@ -55,6 +56,7 @@ public sealed class ApiSorguServisi(
             .ToArray();
     }
 
+    // Hizmet süresini, çalışma saatlerini ve mevcut randevuları karşılaştırıp seçilen günün boş saatlerini hesaplar.
     public async Task<IReadOnlyList<VeterinerUygunlukApiDto>?> UygunluguGetirAsync(
         int hizmetId, DateOnly tarih, CancellationToken cancellationToken)
     {
@@ -67,6 +69,7 @@ public sealed class ApiSorguServisi(
             return null;
         }
 
+        // Gün sınırları yerel saatte hesaplanıp veritabanındaki saatlerle karşılaştırmak için UTC'ye çevrilir.
         var localDayStart = DateTime.SpecifyKind(tarih.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified);
         var localDayEnd = localDayStart.AddDays(1);
         var utcDayStart = TimeZoneInfo.ConvertTimeToUtc(localDayStart, TimeZoneInfo.Local);
@@ -96,6 +99,7 @@ public sealed class ApiSorguServisi(
                 appointment.BitisZamani
             })
             .ToListAsync(cancellationToken);
+        // Randevuları veteriner bazında gruplayınca her hekimin boşluklarını ayrı hesaplamak kolaylaşıyor.
         var bookingsByVeterinarian = bookings
             .GroupBy(item => item.VeterinerId)
             .ToDictionary(
@@ -108,6 +112,7 @@ public sealed class ApiSorguServisi(
                     .OrderBy(appointment => appointment.Start)
                     .ToArray());
 
+        // Bugün için geçmiş saatleri uygun seçeneklere dahil etmemek üzere yerel şu anı alıyoruz.
         var now = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), TimeZoneInfo.Local).DateTime;
         var isToday = tarih == DateOnly.FromDateTime(now);
         var results = new List<VeterinerUygunlukApiDto>();
@@ -177,6 +182,7 @@ public sealed class ApiSorguServisi(
         return results;
     }
 
+    // Verilen hayvan id'sinin erişilebilir olup olmadığını dikkate alarak sahibinin kullanıcı id'sini döndürür.
     public Task<string?> HayvanSahibiniGetirAsync(
         int evcilHayvanId, string? kullaniciId, string rol, CancellationToken cancellationToken) =>
         erisimServisi.ErisimliHayvanlar(kullaniciId, rol).AsNoTracking()
@@ -184,6 +190,7 @@ public sealed class ApiSorguServisi(
             .Select(item => item.SahipId)
             .FirstOrDefaultAsync(cancellationToken);
 
+    // Hayvanın aşı geçmişini ve yaklaşan/geciken dozları API yanıtı olarak hazırlar.
     public async Task<EvcilHayvanAsiApiDto?> AsiGecmisiniGetirAsync(
         int evcilHayvanId, string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
@@ -223,6 +230,7 @@ public sealed class ApiSorguServisi(
                 && item.SonrakiDozTarihi.Value < today).ToArray());
     }
 
+    // Erişilebilir randevuları hizmete göre gruplayıp tamamlananların gelir toplamını hesaplar.
     public async Task<IReadOnlyList<HizmetCiroApiDto>> HizmetCiroRaporuGetirAsync(
         string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
@@ -240,6 +248,7 @@ public sealed class ApiSorguServisi(
             .ToListAsync(cancellationToken);
     }
 
+    // Eski onaylı randevuların durumunu güncelledikten sonra erişilebilir randevuları DTO listesi olarak verir.
     public async Task<IReadOnlyList<RandevuApiDto>> RandevulariGetirAsync(
         string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
@@ -251,6 +260,7 @@ public sealed class ApiSorguServisi(
         return appointments.Select(RandevuyuDtoyaCevir).ToArray();
     }
 
+    // Id ile erişilebilir tek randevuyu bulur ve API'nin kullandığı DTO'ya dönüştürür.
     public async Task<RandevuApiDto?> RandevuGetirAsync(
         int id, string? kullaniciId, string rol, CancellationToken cancellationToken)
     {
@@ -261,12 +271,14 @@ public sealed class ApiSorguServisi(
         return appointment is null ? null : RandevuyuDtoyaCevir(appointment);
     }
 
+    // Randevu sorgusunda hayvan, veteriner ve hizmet bilgilerini de beraber yükler.
     private static IQueryable<Randevu> RandevuSorgusu(IQueryable<Randevu> query) =>
         query.AsNoTracking()
             .Include(item => item.EvcilHayvan)
             .Include(item => item.Veteriner)
             .Include(item => item.Hizmet);
 
+    // Veritabanı randevusunu API'nin dışarıya döndürdüğü sade veri nesnesine çevirir.
     private static RandevuApiDto RandevuyuDtoyaCevir(Randevu item) =>
         new(
             item.Id,
@@ -283,6 +295,7 @@ public sealed class ApiSorguServisi(
             item.Durum,
             item.Sikayet);
 
+    // Aralık pozitif ve hizmet süresini karşılıyorsa boş saatler listesine ekler.
     private static void AddIfLongEnough(
         ICollection<BosSaatAraligiApiDto> slots, DateTime start, DateTime end, int durationMinutes)
     {

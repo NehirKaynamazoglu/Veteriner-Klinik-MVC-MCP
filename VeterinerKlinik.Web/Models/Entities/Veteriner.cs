@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Veterinerin profilini, çalıştığı kliniği, hesabını ve hizmet/müsaitlik bağlantılarını tutar.
 public class Veteriner
 {
     [Key]

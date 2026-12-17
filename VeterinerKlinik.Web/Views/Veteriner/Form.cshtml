@@ -1,10 +1,12 @@
 @model VeterinerKlinik.Web.Models.ViewModels.VeterinerFormViewModel
+@* Form modeli profil alanlarını ve klinik/hesap seçimlerini taşır; asp-for alanları form verisini modele bağlar. *@
 @{
     ViewData["Title"] = Model.Id == 0 ? "Veteriner Ekle" : "Veteriner Düzenle";
 }
 
 <section class="management-page form-page">
     <h1>@ViewData["Title"]</h1>
+    @* POST formu Kaydet action'ına gider; gönderilen değerler sunucuda doğrulanıp kaydedilir. *@
     <form asp-action="Kaydet" method="post">
         <div asp-validation-summary="All" class="validation-summary"></div>
         <input asp-for="Id" type="hidden" />

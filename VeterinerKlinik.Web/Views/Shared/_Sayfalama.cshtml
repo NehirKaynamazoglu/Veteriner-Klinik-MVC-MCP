@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.ISayfaliListe
+@* Birden fazla sayfa varsa önceki/sonraki bağlantıları üretir; asp-route değerleri filtreleri yeni URL'de korur. *@
 @if (Model.ToplamSayfa > 1)
 {
     <nav aria-label="Sayfa gezinme">

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Kliniğin iletişim ve çalışma saati bilgilerini tutar.
 public class Klinik
 {
     [Key]

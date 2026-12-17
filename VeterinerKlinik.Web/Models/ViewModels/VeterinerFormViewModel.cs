@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Veteriner formundaki profil bilgileriyle klinik ve hesap seçimlerini taşır.
 public class VeterinerFormViewModel
 {
     public int Id { get; set; }

@@ -15,6 +15,8 @@ public class RandevuController(
     IVeterinerServisi veterinerServisi,
     IHizmetServisi hizmetServisi) : Controller
 {
+    // Arama ve sayfa numarasıyla kullanıcının görebildiği randevuları listeler.
+    // ViewData arama metnini yalnızca bu sayfa isteğinde görünümde tutar.
     public async Task<IActionResult> Index(
         string? arama, int page = 1, CancellationToken cancellationToken = default)
     {
@@ -24,6 +26,7 @@ public class RandevuController(
         return View(randevular);
     }
 
+    // Adresteki randevu id'sini bulup ayrıntılarını ve kullanıcının işlem yetkilerini görünüm modeline koyar.
     public async Task<IActionResult> Detay(int id, CancellationToken cancellationToken = default)
     {
         var randevu = await randevuServisi.GetirAsync(id, KullaniciId, AktifRol, cancellationToken);
@@ -43,6 +46,7 @@ public class RandevuController(
     }
 
     [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
+    // Yeni randevu formunu açar ve hayvan, veteriner, hizmet listelerini doldurur.
     public async Task<IActionResult> Olustur()
     {
         var model = new RandevuFormViewModel();
@@ -53,6 +57,7 @@ public class RandevuController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
+    // Form alanları ViewModel'e bağlanır; doğrulama ve randevu kuralları uygunsa kaydedip listeye yönlendirir.
     public async Task<IActionResult> Kaydet(RandevuFormViewModel model)
     {
         if (ModelState.IsValid)
@@ -82,6 +87,7 @@ public class RandevuController(
 
     [HttpGet]
     [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner + "," + KullaniciRolleri.Uye)]
+    // GET isteğindeki hizmet id'sine uygun veterinerleri JSON olarak döndürür; form seçimlerini yenilemekte kullanılır.
     public async Task<IActionResult> VeterinerSecenekleri(int hizmetId)
     {
         var veterinarians = await veterinerServisi.HizmeteGoreListeleAsync(
@@ -91,6 +97,7 @@ public class RandevuController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // POST formundaki id ve yeni durumu servise iletir; mesajı TempData'ya koyup randevu detayına yönlendirir.
     public async Task<IActionResult> DurumGuncelle(RandevuDurumGuncelleViewModel model)
     {
         if (!ModelState.IsValid)
@@ -107,6 +114,7 @@ public class RandevuController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = KullaniciRolleri.Admin + "," + KullaniciRolleri.Veteriner)]
+    // Tamamlanmış randevunun muayene notunu form modelinden alıp günceller ve sonuç mesajıyla detaya döner.
     public async Task<IActionResult> MuayeneNotuKaydet(RandevuDurumGuncelleViewModel model)
     {
         if (!ModelState.IsValid)
@@ -125,6 +133,7 @@ public class RandevuController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = KullaniciRolleri.Admin)]
+    // Yönetici POST isteğindeki randevu id'sini siler; mesajı yönlendirme sonrası göstermek için TempData kullanır.
     public async Task<IActionResult> Sil(int id)
     {
         try
@@ -140,6 +149,7 @@ public class RandevuController(
         return RedirectToAction(nameof(Index));
     }
 
+    // Kullanıcı id'si ve rolü servislerin randevu erişimini doğru sınırlaması için kullanılır.
     private string KullaniciId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? throw new InvalidOperationException("Oturum açmış kullanıcının kimliği bulunamadı.");
@@ -149,6 +159,7 @@ public class RandevuController(
         : User.IsInRole(KullaniciRolleri.Veteriner) ? KullaniciRolleri.Veteriner
         : KullaniciRolleri.Uye;
 
+    // Formu yeniden gösterirken seçilebilir hayvan, hizmet ve uygun veteriner seçeneklerini yükler.
     private async Task SecenekleriDoldurAsync(RandevuFormViewModel model)
     {
         var pets = await evcilHayvanServisi.HayvanlariListeleAsync(KullaniciId, AktifRol);

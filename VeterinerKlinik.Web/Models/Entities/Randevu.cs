@@ -4,6 +4,7 @@ using VeterinerKlinik.Web.Models.Enums;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Bir hayvan, veteriner ve hizmet arasındaki randevu bilgisini veritabanında temsil eder.
 public class Randevu
 {
     [Key]

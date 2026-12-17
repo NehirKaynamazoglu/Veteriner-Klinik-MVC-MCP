@@ -11,6 +11,7 @@ public class VeterinerServisi(
     AppDbContext dbContext,
     UserManager<UygulamaKullanicisi> userManager) : IVeterinerServisi
 {
+    // Veterinerleri aktiflik seçeneğine göre, klinik bilgileriyle beraber ada göre sıralayıp getirir.
     public async Task<IReadOnlyList<Veteriner>> ListeleAsync(bool aktifler) =>
         await dbContext.Veterinerler.AsNoTracking()
             .Include(item => item.Klinik)
@@ -19,6 +20,7 @@ public class VeterinerServisi(
             .OrderBy(item => item.AdSoyad)
             .ToListAsync();
 
+    // Veterinerleri arama ve sayfalama bilgisine göre veritabanından parça parça çeker.
     public async Task<SayfaliListe<Veteriner>> SayfaliListeleAsync(
         bool aktifler, string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
@@ -40,6 +42,7 @@ public class VeterinerServisi(
             query.OrderBy(item => item.AdSoyad), arama, sayfa, cancellationToken: cancellationToken);
     }
 
+    // Seçilen hizmeti verebilen aktif veterinerleri; gerekirse tek hesaba ait olacak şekilde listeler.
     public async Task<IReadOnlyList<Veteriner>> HizmeteGoreListeleAsync(
         int hizmetId, string? kullaniciId = null) =>
         await dbContext.Veterinerler.AsNoTracking()
@@ -50,17 +53,20 @@ public class VeterinerServisi(
             .OrderBy(item => item.AdSoyad)
             .ToListAsync();
 
+    // Id ile veteriner profilini ve bağlı kliniğini getirir.
     public Task<Veteriner?> GetirAsync(int id) =>
         dbContext.Veterinerler.AsNoTracking()
             .Include(item => item.Klinik)
             .FirstOrDefaultAsync(item => item.Id == id);
 
+    // Yöneticinin veya eşleşen veteriner hesabının erişebildiği profili bulur.
     public Task<Veteriner?> YetkiliVeterineriGetirAsync(int veterinerId, string? kullaniciId, bool yoneticiMi) =>
         dbContext.Veterinerler.AsNoTracking()
             .FirstOrDefaultAsync(item =>
                 item.Id == veterinerId
                 && (yoneticiMi || (kullaniciId != null && item.UygulamaKullanicisiId == kullaniciId)));
 
+    // Profil düzenleme formu için henüz başka profile bağlanmamış veteriner hesaplarını listeler.
     public async Task<IReadOnlyList<UygulamaKullanicisi>> VeterinerHesaplariniListeleAsync(string? mevcutHesapId = null)
     {
         var users = await userManager.GetUsersInRoleAsync("Veteriner");
@@ -74,6 +80,7 @@ public class VeterinerServisi(
             .ToList();
     }
 
+    // Seçilen aktif klinik ve veteriner hesabını doğrulayarak profili ekler veya günceller.
     public async Task<Veteriner> KaydetAsync(Veteriner veteriner)
     {
         var hasClinic = await dbContext.Klinikler.AnyAsync(item => item.Id == veteriner.KlinikId && item.AktifMi);
@@ -103,6 +110,7 @@ public class VeterinerServisi(
         return veteriner;
     }
 
+    // Veterinerin bağlı randevusu veya başka kaydı yoksa profili siler.
     public async Task SilAsync(int id)
     {
         var veteriner = await dbContext.Veterinerler.FirstOrDefaultAsync(item => item.Id == id)
@@ -120,6 +128,7 @@ public class VeterinerServisi(
         await dbContext.SaveChangesAsync();
     }
 
+    // Veterinerin aktif müsaitlik aralıklarını gün ve başlangıç saatine göre listeler.
     public async Task<IReadOnlyList<VeterinerMusaitlik>> MusaitlikleriListeleAsync(int veterinerId) =>
         await dbContext.VeterinerMusaitlikleri.AsNoTracking()
             .Where(item => item.VeterinerId == veterinerId && item.AktifMi)
@@ -127,6 +136,7 @@ public class VeterinerServisi(
             .ThenBy(item => item.BaslangicSaati)
             .ToListAsync();
 
+    // Yeni çalışma saati aralığını klinik saatleri ve mevcut aralıklarla karşılaştırıp kaydeder.
     public async Task<bool> MusaitlikEkleAsync(VeterinerMusaitlik musaitlik)
     {
         var veterinarian = await dbContext.Veterinerler
@@ -142,6 +152,7 @@ public class VeterinerServisi(
             return false;
         }
 
+        // Aynı güne denk gelip saatleri kesişen bir aralık varsa yeni kayıt çakışma yaratır.
         var conflicts = await dbContext.VeterinerMusaitlikleri.AnyAsync(item =>
             item.VeterinerId == musaitlik.VeterinerId
             && item.Gun == musaitlik.Gun
@@ -158,6 +169,7 @@ public class VeterinerServisi(
         return true;
     }
 
+    // Belirtilen veterinerin aktif müsaitlik kaydını silmek yerine pasif yapar.
     public async Task<bool> MusaitlikPasifeAlAsync(int musaitlikId, int veterinerId)
     {
         var musaitlik = await dbContext.VeterinerMusaitlikleri.FirstOrDefaultAsync(item =>

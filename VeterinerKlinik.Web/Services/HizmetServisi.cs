@@ -8,12 +8,14 @@ namespace VeterinerKlinik.Web.Services;
 
 public class HizmetServisi(AppDbContext dbContext) : IHizmetServisi
 {
+    // Hizmetleri aktiflik seçeneğine göre ada göre sıralayıp listeler.
     public async Task<IReadOnlyList<Hizmet>> ListeleAsync(bool aktifler) =>
         await dbContext.Hizmetler.AsNoTracking()
             .Where(item => !aktifler || item.AktifMi)
             .OrderBy(item => item.Ad)
             .ToListAsync();
 
+    // Arama metni ve sayfa numarasıyla hizmetleri sayfalı olarak getirir.
     public async Task<SayfaliListe<Hizmet>> SayfaliListeleAsync(
         bool aktifler, string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
@@ -31,9 +33,11 @@ public class HizmetServisi(AppDbContext dbContext) : IHizmetServisi
             query.OrderBy(item => item.Ad), arama, sayfa, cancellationToken: cancellationToken);
     }
 
+    // Id ile tek hizmet kaydını bulur.
     public Task<Hizmet?> GetirAsync(int id) =>
         dbContext.Hizmetler.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);
 
+    // Süre ve ücret bilgisini kontrol edip hizmeti yeni kayıt olarak ekler veya günceller.
     public async Task<Hizmet> KaydetAsync(Hizmet hizmet)
     {
         if (hizmet.SureDakika is < 1 or > 1440 || hizmet.Ucret < 0)
@@ -54,6 +58,7 @@ public class HizmetServisi(AppDbContext dbContext) : IHizmetServisi
         return hizmet;
     }
 
+    // Başka kayıtlarda kullanılan hizmeti silmez; bağlantısı yoksa veritabanından kaldırır.
     public async Task SilAsync(int id)
     {
         var hizmet = await dbContext.Hizmetler.FirstOrDefaultAsync(item => item.Id == id)

@@ -1,4 +1,5 @@
 @model VeterinerKlinik.Web.Models.ViewModels.RaporViewModel
+@* Koşullar boş rapor durumunu, döngüler ise durum/hizmet/veteriner ve aşı özetlerini sayfaya basar. *@
 @{
     ViewData["Title"] = "Raporlar";
     var today = DateOnly.FromDateTime(DateTime.Today);

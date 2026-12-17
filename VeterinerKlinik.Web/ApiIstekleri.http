@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:5084
-@authCookie = CfDJ8NXKOEu795VBp1b8w9S4Hsrl-RvOdtXcnyeSm5aeVVCgEKDQfAJwOAXGJkg_HuL90G9W_HpZFkjxMoTivUOhc4Hc8bs4qg4ouv1NGLyXn573k8PSOPbIf9_3fxpzj0YVE9BsPchDmzJhrDTerb-91FoKL-ZPUlwCQe9u6HT2h3xMcYKGcAle5kK-KyQxS7Npx043u-8GbaUAywBjMxO6xP9cfvsc79D-dWLV7cZZ-b8bIoTCHDEWbg1liD_dCJLnFMPqetw37CzqUpEvMLwbasHyml-gWCq3yheqrweKQj86SsUgm4o1Qe3w-7ajNuhiWomwh0f5zaM9VUZSyl80H3_zK0jRFTmg_znLMEVVIi8SFJg1TlAXvPXmWuM1qe4goKrgzNelIwtkpDdild404olfjO3LoTU_QajyuhY8Vo_QpRI4HNrxSz2UfS4S7O74uQ1wWbOFUFDx_h0wyEHs6JbVzZuYElPKdd7Kg5WsoNbsUZO9kGwzHhM2ye6PV239QulHclZJDkjQHsO0WHSh0m25_N402vYeKvzmSGppRGmS4fukZaASrxOGrm486_C_ebWHC7P_0WKYkiWICfmo0tHMYpwHPJgvUIHoO2clcJ_m-5gyIRkqIuR4882_r_BvebjIhI-jmLx8dZ99uUE7pTRSWTdNKM0pkhjeHh1MN9rb1Y1uCMBjumYbA30vRtGzuslgjGTBA-PgtuEi2dXrUi9a4xdN2tF28ZatfpKsEb9ahjVuay6Op29_CyvpUm81rB-C5KGc_36DZ1voses3hzkAve6XMI_nFSOWhR7L4f8R7Aaol4q-d6lMBTXKZHrjisRvRORZ72XxXAh7zNn7e4xQLbD9_gaDuQacGvjazXqt
+@authCookie = paste-auth-cookie-here
 
 ### Veteriner listesi
 GET {{baseUrl}}/api/veterinerler
@@ -51,9 +51,9 @@ Content-Type: application/json
   "evcilHayvanId": 1,
   "veterinerId": 1,
   "hizmetId": 1,
-  "baslangicZamani": "2026-12-22T10:00:00+03:00",
+  "baslangicZamani": "2027-02-15T10:30:00+03:00",
   "sikayet": "Kontrol muayenesi",
-  "uyeId": "uye-identity-id"
+  "uyeId": "a099b626-f91f-4318-8637-d4e500971daf"
 }
 
 ### Aşı endpointinde bulunmayan hayvan: 404

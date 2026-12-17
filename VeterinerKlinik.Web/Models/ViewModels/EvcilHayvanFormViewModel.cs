@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace VeterinerKlinik.Web.Models.ViewModels;
 
+// Hayvan formunun girdilerini ve seçim seçeneklerini taşır; doğrudan entity'yi forma açmayız.
 public class EvcilHayvanFormViewModel
 {
     public int Id { get; set; }
 
+    // Kaydın hangi üye hesabına ait olduğunu belirtir; üye rolünde sunucu oturumdan belirler.
     [Required]
     [Display(Name = "Sahip")]
     public string SahipId { get; set; } = string.Empty;
@@ -42,6 +44,7 @@ public class EvcilHayvanFormViewModel
     [Display(Name = "Notlar")]
     public string? Notlar { get; set; }
 
+    // Yükleme alanından gelen yeni fotoğraf; MevcutFotoYolu kayıtlı görseli tekrar göstermek içindir.
     [FotoDosyasi]
     [Display(Name = "Fotoğraf (.jpg, .jpeg, .png veya .webp, en fazla 5 MB)")]
     public IFormFile? Foto { get; set; }

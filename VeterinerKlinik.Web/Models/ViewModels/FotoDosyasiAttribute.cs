@@ -6,6 +6,7 @@ namespace VeterinerKlinik.Web.Models.ViewModels;
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
 public sealed class FotoDosyasiAttribute : ValidationAttribute
 {
+    // Formdaki fotoğraf alanını ortak dosya kurallarına göre denetleyip kullanıcıya hata sonucu verir.
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
         if (value is not null and not IFormFile)

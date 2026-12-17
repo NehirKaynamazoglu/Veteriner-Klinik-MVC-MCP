@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinik.Web.Models.Entities;
 
+// Veterinerin hangi gün ve saatlerde çalışabildiğini, nöbetçi olup olmadığını tutar.
 public class VeterinerMusaitlik
 {
     [Key]

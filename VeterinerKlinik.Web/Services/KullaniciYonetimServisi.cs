@@ -13,6 +13,7 @@ public class KullaniciYonetimServisi(
     UserManager<UygulamaKullanicisi> userManager,
     RoleManager<IdentityRole> roleManager) : IKullaniciYonetimServisi
 {
+    // Formdan gelebilecek rollerin uygulamada gerçekten desteklenenlerle sınırlı kalmasını sağlar.
     private static readonly string[] AllowedRoles =
     [
         KullaniciRolleri.Admin,
@@ -20,6 +21,7 @@ public class KullaniciYonetimServisi(
         KullaniciRolleri.Uye
     ];
 
+    // Arama ve sayfa bilgisiyle kullanıcıları getirir; rol ve varsa veteriner profilini her sonuca ekler.
     public async Task<SayfaliListe<KullaniciYonetimKaydi>> SayfaliListeleAsync(
         string? arama, int sayfa, CancellationToken cancellationToken = default)
     {
@@ -34,6 +36,7 @@ public class KullaniciYonetimServisi(
         }
 
         const int pageSize = 10;
+        // Sayfalama için önce toplamı öğrenip geçerli sayfa aralığını belirliyoruz.
         var totalCount = await query.CountAsync(cancellationToken);
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
         sayfa = Math.Clamp(sayfa, 1, totalPages);
@@ -69,6 +72,7 @@ public class KullaniciYonetimServisi(
         return new SayfaliListe<KullaniciYonetimKaydi>(results, sayfa, pageSize, totalCount, arama);
     }
 
+    // Kullanıcı id'sine göre hesabı, rolünü ve varsa veteriner profilini yönetim kaydı olarak döndürür.
     public async Task<KullaniciYonetimKaydi?> GetirAsync(string id)
     {
         var user = await userManager.FindByIdAsync(id);
@@ -86,6 +90,7 @@ public class KullaniciYonetimServisi(
         return ToKayit(user, role, veterinarian);
     }
 
+    // Yeni hesabı oluşturur, rolünü atar ve veteriner rolündeyse profilini aynı işlem içinde ekler.
     public async Task OlusturAsync(
         string ad,
         string soyad,
@@ -130,6 +135,7 @@ public class KullaniciYonetimServisi(
         await transaction.CommitAsync();
     }
 
+    // Hesap bilgilerini ve rolünü günceller; veteriner rolü seçilmişse bağlı profili de eşitler.
     public async Task KaydetAsync(
         string id,
         string ad,
@@ -189,6 +195,7 @@ public class KullaniciYonetimServisi(
         await transaction.CommitAsync();
     }
 
+    // Kullanıcıyı siler; kendi hesabı, son yönetici veya bağlı kayıtlar varsa işlemi reddeder.
     public async Task SilAsync(string id, string aktifKullaniciId)
     {
         if (id == aktifKullaniciId)
@@ -217,6 +224,7 @@ public class KullaniciYonetimServisi(
         EnsureSucceeded(await userManager.DeleteAsync(user), "Kullanıcı silinemedi.");
     }
 
+    // Identity hesabı ve veteriner profilini listede gösterilecek tek kayda dönüştürür.
     private static KullaniciYonetimKaydi ToKayit(
         UygulamaKullanicisi user,
         string role,
@@ -231,6 +239,7 @@ public class KullaniciYonetimServisi(
             veterinarian?.KlinikId,
             veterinarian?.UzmanlikAlani);
 
+    // Identity işlemi başarısızsa gelen açıklamaları kaybetmeden hata olarak yukarı taşır.
     private static void EnsureSucceeded(IdentityResult result, string message)
     {
         if (!result.Succeeded)
@@ -240,6 +249,7 @@ public class KullaniciYonetimServisi(
         }
     }
 
+    // Rolün geçerli olduğunu; veteriner rolünde aktif klinik ve uzmanlık bilgisinin bulunduğunu kontrol eder.
     private async Task RolVeVeterinerBilgileriniDogrulaAsync(
         string rol,
         int? klinikId,
