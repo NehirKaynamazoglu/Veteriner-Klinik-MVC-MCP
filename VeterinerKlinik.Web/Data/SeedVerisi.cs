@@ -21,7 +21,8 @@ public static class SeedVerisi
         var environment = services.GetRequiredService<IWebHostEnvironment>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("SeedVerisi");
         var password = configuration["SeedAyarlari:VarsayilanParola"];
-        var studentAdminPassword = configuration["SeedAyarlari:OgrenciAdminParolasi"];
+        const string studentAdminEmail = "b241210106@sakarya.edu.tr";
+        const string studentAdminPassword = "sau";
         var imagesDirectory = Path.Combine(
             environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "images");
 
@@ -39,12 +40,6 @@ public static class SeedVerisi
             logger.LogWarning(
                 "SeedAyarlari:VarsayilanParola ayarlanmamış. Olmayan seed kullanıcıları oluşturulmayacak; mevcut hesaplar ve klinik verileri güncellenmeye devam edecek.");
         }
-        if (string.IsNullOrWhiteSpace(studentAdminPassword))
-        {
-            logger.LogWarning(
-                "SeedAyarlari:OgrenciAdminParolasi ayarlanmamış. Öğrenci Admin hesabı eksikse oluşturulmayacak.");
-        }
-
         var clinic = await GetOrCreateClinicAsync(dbContext);
         var servicesByName = await SeedServicesAsync(dbContext);
 
@@ -57,8 +52,9 @@ public static class SeedVerisi
 
         var admin = await UpsertUserAsync(userManager, password, "nehirkaynamazoglu@gmail.com",
             "Nehir", "Kaynamazoğlu", "0532 100 10 01", KullaniciRolleri.Admin);
-        await UpsertUserAsync(userManager, studentAdminPassword, "b241210106@sakarya.edu.tr",
-            "Nehir", "Kaynamazoğlu", null, KullaniciRolleri.Admin);
+        await UpsertUserAsync(userManager, studentAdminPassword, studentAdminEmail,
+            "Nehir", "Kaynamazoğlu", null, KullaniciRolleri.Admin,
+            setPasswordExactly: true);
 
         var veterinarianSeeds = new[]
         {
@@ -228,12 +224,13 @@ public static class SeedVerisi
         string firstName,
         string lastName,
         string? phone,
-        string role)
+        string role,
+        bool setPasswordExactly = false)
     {
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            if (string.IsNullOrWhiteSpace(password))
+            if (!setPasswordExactly && string.IsNullOrWhiteSpace(password))
             {
                 return null;
             }
@@ -247,8 +244,16 @@ public static class SeedVerisi
                 Soyad = lastName,
                 PhoneNumber = phone
             };
-            var createResult = await userManager.CreateAsync(user, password);
+            var createResult = setPasswordExactly
+                ? await userManager.CreateAsync(user)
+                : await userManager.CreateAsync(user, password!);
             EnsureSucceeded(createResult, $"'{email}' seed hesabı oluşturulamadı.");
+            if (setPasswordExactly)
+            {
+                user.PasswordHash = userManager.PasswordHasher.HashPassword(user, password!);
+                var passwordResult = await userManager.UpdateAsync(user);
+                EnsureSucceeded(passwordResult, $"'{email}' seed hesabının parolası belirlenemedi.");
+            }
         }
         else
         {
@@ -266,6 +271,13 @@ public static class SeedVerisi
             {
                 var updateResult = await userManager.UpdateAsync(user);
                 EnsureSucceeded(updateResult, $"'{email}' seed hesabı güncellenemedi.");
+            }
+
+            if (setPasswordExactly)
+            {
+                user.PasswordHash = userManager.PasswordHasher.HashPassword(user, password!);
+                var passwordResult = await userManager.UpdateAsync(user);
+                EnsureSucceeded(passwordResult, $"'{email}' seed hesabının parolası güncellenemedi.");
             }
         }
 

@@ -196,11 +196,10 @@ Bu görseller depoda bulunan `docs` dizininden eklenmiştir.
    dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=VeterinerKlinikDb;Username=postgres;Password=<yerel-parolaniz>" --project VeterinerKlinik.Web
    ```
 
-3. Migration ve demo hesapları için parolaları User Secrets'a kaydedin. Güvenlik gereği parola değerleri bu README'de paylaşılmaz. Identity parola kuralı en az 8 karakter, en az bir büyük harf, küçük harf ve rakam ister:
+3. Migration ve demo hesapları için parolaları User Secrets'a kaydedin. Güvenlik gereği normal demo hesaplarının parolaları bu README'de paylaşılmaz. Identity parola kuralı normal hesaplar için en az 8 karakter, en az bir büyük harf, küçük harf ve rakam ister:
 
    ```powershell
    dotnet user-secrets set "SeedAyarlari:VarsayilanParola" "<yerel-demo-parolasi>" --project VeterinerKlinik.Web
-   dotnet user-secrets set "SeedAyarlari:OgrenciAdminParolasi" "<yerel-ogrenci-admin-parolasi>" --project VeterinerKlinik.Web
    ```
 
 4. Bağımlılıkları geri yükleyin ve migration'ları veritabanına uygulayın:
@@ -226,11 +225,11 @@ Bu görseller depoda bulunan `docs` dizininden eklenmiştir.
 
 ### Demo hesapları
 
-Seed verisi aşağıdaki hesapları hazırlar. Parola değerleri kaynak kodda değildir; ilgili User Secrets anahtarında yerel olarak belirlenir. İlgili anahtar boşsa eksik hesap oluşturulmaz. Seed mevcut hesapların parolasını değiştirmez.
+Seed verisi aşağıdaki hesapları hazırlar. Normal demo hesaplarının parolaları kaynak kodda değildir; ilgili User Secrets anahtarında yerel olarak belirlenir. İlgili anahtar boşsa eksik normal hesap oluşturulmaz. Öğrenci Admin hesabı projedeki zorunlu teslim bilgilerine göre `b241210106@sakarya.edu.tr / sau` olarak hazırlanır ve seed sırasında bu parolaya eşitlenir.
 
 | E-posta | Rol | Yerel parola ayarı |
 |---|---|---|
-| `b241210106@sakarya.edu.tr` | Admin (öğrenci hesabı) | `SeedAyarlari:OgrenciAdminParolasi` |
+| `b241210106@sakarya.edu.tr` | Admin (öğrenci hesabı) | `sau` |
 | `admin@veterinerklinik.local` | Admin | `SeedAyarlari:VarsayilanParola` |
 | `veteriner@veterinerklinik.local` | Veteriner | `SeedAyarlari:VarsayilanParola` |
 | `uye@veterinerklinik.local` | Üye | `SeedAyarlari:VarsayilanParola` |
